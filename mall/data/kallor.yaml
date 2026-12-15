@@ -1,0 +1,15 @@
+# Källregister. Personfilerna pekar hit med id i `kalla: [...]`.
+# typ: personlig (probandens egen kännedom om närmaste familj),
+#      primär (kyrkbok/folkräkning i original), register (index byggt på primärkälla),
+#      sekundär (släktbok, andras träd, artikel), ledtråd (släktens minne m.m.)
+# Fyll i `referens` med exakt arkivreferens (arkiv-ID, volym, bild/sida) när den är känd.
+
+- id: egen-kannedom
+  titel: Probandens egen kännedom
+  typ: personlig
+  anm: Gäller bara närmaste familjen (föräldrar och far-/morföräldrar), som probanden känner personligen.
+
+- id: familjeuppgift
+  titel: Uppgift från släkten
+  typ: ledtråd
+  anm: Familjeminnet är en ledtråd, inte en källa. Ska ersättas med belägg.

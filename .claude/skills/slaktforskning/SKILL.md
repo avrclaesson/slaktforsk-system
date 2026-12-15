@@ -1,0 +1,127 @@
+---
+name: slaktforskning
+description: Arbetssätt för släktforskningen i det här repot – datamodellen i data/, källor och konfidens, hur fynd förs in, loggas och valideras, och svensk/tornedalsk forskningsmetodik. Använd vid alla ändringar av personer, källor eller frågor, när ett fynd ska föras in, och innan du forskar om en person (anor, kyrkböcker, Sveriges Befolkning, Riksarkivet, Geneanet, farfar/farmor/morfar/mormor).
+---
+
+# Släktforskning i det här repot
+
+All data ligger i `data/` som YAML. Sajten i `_site/` är genererad och ändras aldrig för hand.
+Repot gäller **ett** forskningsuppdrag med **en** proband. Läs `data/projekt.yaml` först: där står
+vem uppdraget gäller, grennamnen och de sekundärkällor som är särskilt viktiga just här.
+
+Referenser (läs vid behov):
+- `referens/metod.md` – namn- och ortslogik, bakåtmetoden, svenska och tornedalska källor.
+- `referens/sajter.md` – sajter, URL-mönster, inloggning och vad som går att nå automatiskt.
+- `referens/webblasare.md` – att forska med Playwright MCP (webbläsarstyrning).
+
+## Datamodell
+
+### `data/projekt.yaml`
+`titel` (sajtens rubrik), `beskrivning` (vem och vilka grenar), `grenar` (valfritt efternamn per
+gren: `farfar`, `farmor`, `morfar`, `mormor`) och `sarskilda_kallor` (lista med fritext).
+
+### `data/personer/<id>.yaml`
+`id` = filnamnet, gemener `a-z0-9_`. Exempel med alla fält:
+
+```yaml
+id: karl
+namn: Karl Johan Andersson          # namnet enligt källan, inte släktens version
+kon: M                            # M | F
+tilltal: Kalle                     # valfritt
+fodd_namn: Nilsson                # flicknamn, valfritt
+andra_namn: [Carl Johan (stavning i SvB 1950)]
+levande: false                    # true | false | okänt  (okänt + född < 100 år sedan = levande)
+platshallare: true                # bara för okänd person som är en forskningsfråga
+proband: true                     # exakt en person
+foraldrar:
+  far: johan
+  mor: maria
+  kalla: [vimmerby-c-1909]
+  konfidens: bekräftad            # hur väl själva släktskapen är belagd
+  anm: Fritext.
+fodd:    {datum: '1909-11-20', ort: Vimmerby, kalla: [vimmerby-c-1909], konfidens: bekräftad, anm: ...}
+dod:     {datum: '1968', ort: Åre, kalla: [...], konfidens: ...}
+begravd: {datum: '1968-06-15', ort: Åre, kalla: [...], konfidens: ...}
+vigsel:  [{datum: '1938-12-04', med: elin, kalla: [...], konfidens: ...}]
+yrke:    [{datum: '1930', titel: Linjearbetare, arbetsgivare: Televerket, kalla: [...], konfidens: ...}]
+bostad:  [{datum: '1946', adress: Uranus 6, Storgatan 4, forsamling: Skara, ort: Skara, kalla: [...], konfidens: ...}]   # flyttkedja
+ekonomi: [{datum: '1930', inkomst: 5700, formogenhet: 18000, kalla: [...], konfidens: ..., anm: Taxerad inkomst i kr}]
+utbildning: [{datum: '1925', titel: Studentexamen, kalla: [...], konfidens: ...}]
+ort: Åre                          # dödsort eller sista kända ort (visas på kortet)
+anteckning: |
+  Fritext: släktens version av namn, resonemang, syskon som inte är egna poster.
+kallor: [hembygd-foto]         # övriga källor som inte hör till en enskild uppgift
+```
+
+`bostad`, `yrke`, `ekonomi` och `utbildning` är personens **livshistoria**. Personsidan visar dem
+som en tidslinje sorterad på `datum`, så sätt alltid ett årtal (året för källan räcker).
+`inkomst`/`formogenhet` är tal i kronor (inga mellanslag eller "kr"). Bygget räknar automatiskt om dem till dagens
+penningvärde med SCB:s KPI (`system/data/kpi.yaml`, 1914–); `python3 system/scripts/kpi.py 5700 1930` gör samma sak i
+terminalen och `python3 system/scripts/kpi.py --hamta` uppdaterar serien från SCB. Sajten har en omräknarsida. `adress` = kvarter och/eller
+gata som källan skriver den; `forsamling` = hemförsamlingen; `ort` = stad/socken.
+
+Datum: `ÅÅÅÅ`, `ÅÅÅÅ-MM`, `ÅÅÅÅ-MM-DD`, med prefix `ca `, `före ` eller `efter ` (alltid i citattecken).
+Relation ("Farfars mor"), gren och generation **räknas ut** från `foraldrar`; skriv dem inte.
+
+### `data/kallor.yaml`
+`id`, `titel`, `typ`, valfritt `url`, `referens` (exakt arkivreferens) och `anm`. Typer:
+`personlig` (probandens kännedom om närmaste familj), `primär` (kyrkbok, folkräkning, bouppteckning),
+`register` (index byggt på primärkälla: Sveriges Befolkning, BiS, gravregister), `sekundär`
+(släktböcker, andras träd, artiklar), `ledtråd` (släktens minne). Gör en ny källpost per konkret
+post, t.ex. `vimmerby-c-1900-nr12`, och skriv källraden rakt av i `referens`
+(t.ex. "Vimmerby (H) C:7 (1895–1905), bild 120, sida 11").
+
+### `data/fragor.yaml`
+`id`, `prioritet` (1–3), `status` (`öppen` / `pågår` / `löst` / `vilande`), `personer`, `fraga`,
+`bakgrund`, `nasta_steg` (konkreta sökinstruktioner), `provat` (`{datum, var, kalla, resultat}`),
+`fraga_slakten: true` om svaret troligast finns hos levande släktingar.
+
+## Konfidens – regler
+- `bekräftad`: läst i primärkälla eller register, och identiteten säkrad (namn + datum + ort stämmer).
+  Valideringen kräver minst en källa av typ primär/register (eller personlig för närmaste familjen).
+- `att verifiera`: från sekundärkälla, index med låsta fält, eller primärkälla där identiteten inte
+  är helt säker.
+- `osäker`: slutledning, motstridiga uppgifter eller bara släktens minne.
+- Höj aldrig konfidens utan att ha läst posten själv. Sänk den när källor motsäger varandra och
+  beskriv motsägelsen i `anm`.
+
+## Samla hela posten – inte bara namnet
+Varje gång du läser en post (folkräkning, husförhör, SvB, gravregister, Vem är vem, bouppteckning)
+ska **allt** den säger om personen in, inte bara det som besvarar frågan:
+- **Bostad** med år, adress (kvarter/gata/gård), församling och ort – en rad per källa och år.
+  Ger flyttkedjan.
+- **Yrke** med år (och arbetsgivare om det står). Yrket ändras över livet; spara varje titel.
+- **Ekonomi**: inkomst och förmögenhet (FR 1930 har båda; bouppteckningar ger tillgångar och skulder;
+  taxeringslängder och mantalslängder ger inkomst/taxering).
+- **Utbildning**: skolbildning (FR 1930), examina och studier (Vem är vem).
+- **Civilstånd, inflyttningsår och "inflyttad från"** – i `anm` eller `anteckning`.
+- **Hemort vid döden och gravplats** från gravregistret – `dod`/`begravd` + `bostad`.
+- **Hushållets övriga medlemmar** – syskon som egna personer, tjänstefolk och inneboende i `anteckning`.
+Se `referens/metod.md` → "Vad varje källa ger".
+
+## Arbetsgång för ett fynd
+1. **Identitet först.** Stämmer namn (med varianter), födelsedatum, ort och familj? Två av tre räcker
+   inte om ett namn är vanligt. Vid tvekan: `att verifiera` och skriv varför.
+2. **För in** i personfilen. Ny person: ny fil, och peka om barnets `foraldrar` om en platshållare
+   ersätts (ta bort platshållarfilen). Syskon från "samma hushåll" läggs in som egna personer.
+3. **Källa:** ny post i `kallor.yaml` med exakt referens. Spara gärna en skärmdump av posten i
+   `grenar/<gren>/bilagor/<person-id>-<kort-beskrivning>.png`.
+4. **Frågor:** uppdatera `fragor.yaml`: bocka av steg, lägg till nya steg, för in döda spår i
+   `provat`, sätt `status: löst` när frågan är besvarad.
+5. **Logga** i grenens `grenar/<gren>/logg.md` under dagens datum: vad som söktes, var, vad som
+   hittades, och vad som *inte* gav något. Skriv om grenens `LAGE.md` så att den visar nuläget, och
+   lägg varaktiga lärdomar om källorna under "Lärdomar" i grenens `CLAUDE.md`. Ändringar som rör
+   hela trädet loggas i `research/logg.md`.
+6. **Validera:** `python3 system/scripts/kontrollera.py` ska ge 0 fel. Läs varningarna: åldersvarningar
+   kan avslöja förväxlingar.
+7. **Bygg** `python3 system/scripts/bygg.py` och kontrollera personsidan.
+
+## Integritet
+- Levande personer: namn och årtal räcker. Aldrig adresser, telefonnummer, personnummer eller
+  exakta åldrar från telefonbokssajter (eniro, hitta.se, ratsit).
+- Sätt `levande: false` bara när döden är belagd (eller personen är begravd).
+- Den publika sajten (`bygg.py --publik`) döljer levande personer samt frågor och logg.
+
+## Svara användaren
+Säg vad som hittades och med vilken säkerhet, vad som inte gick att hitta, och vilket nästa steg
+som kräver användaren (inloggning, CAPTCHA, fråga släkten, skärmdump av en låst post).

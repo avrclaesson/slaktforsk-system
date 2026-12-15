@@ -1,0 +1,18 @@
+# Öppna forskningsfrågor – en enda lista, prioriterad.
+# status: öppen | pågår | löst | vilande
+# prioritet: 1 (viktigast) – 3
+# provat: döda spår och sökningar som redan gjorts, så att de inte upprepas.
+# fraga_slakten: true när svaret troligast finns hos levande släktingar.
+#
+# Exempel:
+# - id: fars-foraldrar
+#   prioritet: 1
+#   status: öppen
+#   personer: [proband]
+#   fraga: Vilka var faderns föräldrar?
+#   bakgrund: |
+#     Det vi vet och varifrån.
+#   nasta_steg:
+#     - Leta fadern i Sveriges Befolkning 1950.
+#   provat: []
+[]

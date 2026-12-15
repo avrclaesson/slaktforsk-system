@@ -1,0 +1,8 @@
+_site/
+.playwright-mcp/
+__pycache__/
+*.pyc
+.DS_Store
+.tailscale-server.pid
+.tailscale-server.log
+.claude/settings.local.json

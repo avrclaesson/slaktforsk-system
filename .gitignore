@@ -1,0 +1,6 @@
+_site/
+mall/_site/
+.playwright-mcp/
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,52 @@
+name: Sajt
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publicera:
+        description: "Publicera den publika versionen till GitHub Pages"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  kontrollera:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # system/ är en submodul. Är slaktforsk-system privat behövs en token med läsrätt
+          # till det repot (hemlighet SYSTEM_TOKEN); är det publikt räcker standardtoken.
+          submodules: true
+          token: ${{ secrets.SYSTEM_TOKEN || github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - run: python3 system/scripts/kontrollera.py
+      - run: python3 system/scripts/bygg.py --publik
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch' && inputs.publicera
+        with:
+          path: _site
+
+  publicera:
+    # Kräver att GitHub Pages är aktiverat (Settings → Pages → Source: GitHub Actions).
+    # För ett privat repo kräver Pages GitHub Pro/Team.
+    if: github.event_name == 'workflow_dispatch' && inputs.publicera
+    needs: kontrollera
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

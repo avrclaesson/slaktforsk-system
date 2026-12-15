@@ -1,0 +1,636 @@
+#!/usr/bin/env python3
+"""Bygg den statiska sajten från data/ till _site/.
+
+  python3 scripts/bygg.py            # fullständig version (privat bruk)
+  python3 scripts/bygg.py --publik   # döljer levande personer, frågor och logg
+  python3 scripts/bygg.py --serva    # bygg och starta en lokal server på :8000
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import html
+import json
+import re
+import shutil
+import unicodedata
+
+from slakt import (GREN_MAPP, GRENAR, LISTOR, ROT, SYSTEM, Slakt, artal, gedcom_datum, gren_namn, las_projekt,
+                   validera, visa_datum)
+import kpi
+
+UT = ROT / "_site"
+E = html.escape
+PROJEKT = las_projekt()
+SAJT_TITEL = E(PROJEKT["titel"])
+BESKRIVNING = E(PROJEKT["beskrivning"].strip())
+GREN_NAMN = {g: gren_namn(PROJEKT, g) for g in ("stam",) + GRENAR + ("övrigt",)}
+KTYP = {"personlig": "Egen kännedom", "primär": "Primärkälla", "register": "Register/index",
+        "sekundär": "Sekundärkälla", "ledtråd": "Ledtråd"}
+
+
+def klass(s: str) -> str:
+    s = unicodedata.normalize("NFD", s or "")
+    return re.sub(r"\s+", "-", "".join(c for c in s if unicodedata.category(c) != "Mn"))
+
+
+def slug(s: str) -> str:
+    s = re.sub(r"\(.*?\)", " ", s.lower())
+    s = unicodedata.normalize("NFD", s)
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+# ---------------------------------------------------------------- mini-markdown
+def markdown(text: str) -> str:
+    """Rubriker, listor, stycken, **fet**, *kursiv*, `kod` och [länkar](url). Räcker för loggen."""
+    def inline(s):
+        s = E(s, quote=False)
+        s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+        s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+        s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", s)
+        return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
+
+    ut, lista, stycke = [], None, []
+
+    def tom_stycke():
+        if stycke:
+            ut.append(f"<p>{inline(' '.join(stycke))}</p>")
+            stycke.clear()
+
+    def stang_lista():
+        nonlocal lista
+        if lista:
+            ut.append(f"</{lista}>")
+            lista = None
+
+    for rad in text.splitlines():
+        m_h = re.match(r"^(#{1,4})\s+(.*)", rad)
+        m_l = re.match(r"^\s*([-*]|\d+\.)\s+(.*)", rad)
+        if m_h:
+            tom_stycke(); stang_lista()
+            n = len(m_h.group(1)) + 1
+            ut.append(f"<h{n}>{inline(m_h.group(2))}</h{n}>")
+        elif m_l:
+            tom_stycke()
+            typ = "ol" if m_l.group(1)[0].isdigit() else "ul"
+            if lista != typ:
+                stang_lista(); ut.append(f"<{typ}>"); lista = typ
+            ut.append(f"<li>{inline(m_l.group(2))}</li>")
+        elif not rad.strip():
+            tom_stycke(); stang_lista()
+        elif lista and rad.startswith("  "):
+            ut[-1] = ut[-1][:-5] + " " + inline(rad.strip()) + "</li>"
+        else:
+            stang_lista(); stycke.append(rad.strip())
+    tom_stycke(); stang_lista()
+    return "\n".join(ut)
+
+
+# ---------------------------------------------------------------- sidmall
+MENY = [("index.html", "Träd"), ("personer/index.html", "Personer"), ("fragor.html", "Frågor"),
+        ("grenar.html", "Grenar"), ("kallor.html", "Källor"), ("logg.html", "Logg"),
+        ("omraknare.html", "Omräknare")]
+
+
+def sida(titel: str, innehall: str, aktiv: str, djup: int = 0, publik: bool = False,
+         bred: bool = False, huvud: str = "") -> str:
+    up = "../" * djup
+    meny = []
+    for href, namn in MENY:
+        if publik and href in ("fragor.html", "grenar.html", "logg.html"):
+            continue
+        cur = ' aria-current="page"' if href == aktiv else ""
+        meny.append(f'<li><a href="{up}{href}"{cur}>{namn}</a></li>')
+    return f"""<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<title>{E(titel)} – {SAJT_TITEL}</title>
+<meta name="claude:search" content="Släktforskningssajt med ett interaktivt släktträd i fyra grenar, en sida per person med källor och säkerhetsgrad, öppna forskningsfrågor, källförteckning och forskningslogg. Ett anträd och dataregister för genealogi.">
+<link rel="stylesheet" href="{up}assets/stil.css">
+{huvud}
+</head>
+<body>
+<header class="sidhuvud">
+  <a class="titel" href="{up}index.html">{SAJT_TITEL}</a>
+  <nav aria-label="Huvudmeny"><ul>{''.join(meny)}</ul></nav>
+</header>
+<main{' class="bred"' if bred else ''}>
+{innehall}
+</main>
+<footer class="sidfot">Byggd {dt.date.today().isoformat()} från data/ i repot.
+{'Levande personer visas inte i den här versionen.' if publik else ''}</footer>
+</body>
+</html>
+"""
+
+
+def mark(konf: str | None) -> str:
+    if not konf:
+        return ""
+    return f'<span class="mark {klass(konf)}">{E(konf)}</span>'
+
+
+# ---------------------------------------------------------------- byggare
+class Bygg:
+    def __init__(self, publik: bool):
+        self.s = Slakt()
+        self.publik = publik
+        self.P = self.s.personer
+        self.dold = {pid for pid, p in self.P.items() if publik and self.s.ar_levande(p)}
+        self.bilder = {}
+        self.kpi = kpi.las()
+        bdir = ROT / "bilder"
+        if bdir.exists():
+            for f in sorted(bdir.iterdir()):
+                if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
+                    stam = re.sub(r"[-_]?\d+$", "", f.stem.lower())
+                    self.bilder.setdefault(stam, []).append(f.name)
+
+    # -------------------------------------------------------- hjälp
+    def namn(self, pid):
+        return "Levande person" if pid in self.dold else self.s.visningsnamn(self.P[pid])
+
+    def lank(self, pid, djup=1):
+        if pid in self.dold:
+            return "Levande person"
+        p = self.P[pid]
+        up = "../" * (djup - 1) if djup else "personer/"
+        href = f"{up}{pid}.html" if djup else f"personer/{pid}.html"
+        return f'<a href="{href}">{E(self.s.visningsnamn(p))}</a>'
+
+    def kallor_html(self, ids, djup=1):
+        if not ids:
+            return '<span class="dov">–</span>'
+        up = "../" * djup
+        return ", ".join(f'<a href="{up}kallor.html#{E(k)}">{E(self.s.kallor[k]["titel"])}</a>'
+                         for k in ids if k in self.s.kallor)
+
+    def ar(self, p):
+        b = artal((p.get("fodd") or {}).get("datum"))
+        d = artal((p.get("dod") or {}).get("datum")) or artal((p.get("begravd") or {}).get("datum"))
+        if b is None and d is None:
+            return ""
+        return f"{b or '?'}–{d or ''}"
+
+    def foton(self, p):
+        return self.bilder.get(slug(p["namn"]), []) + self.bilder.get(p["id"], [])
+
+    def sortering(self, p):
+        return (list(GRENAR + ("stam",)).index(p["_gren"]) if p["_gren"] in GRENAR + ("stam",) else 9,
+                99 if p.get("_generation") is None else p["_generation"], p["namn"])
+
+    # -------------------------------------------------------- data.json för trädet
+    def livshistoria(self, p):
+        """Bostad, yrke, ekonomi och utbildning som (rubrik, fakta, text) i tidsordning."""
+        def kr(x):
+            return f"{x:,.0f}".replace(",", " ") + " kr"
+        hist = []
+        for y in p.get("yrke") or []:
+            v = y.get("titel", "") + (f", {y['arbetsgivare']}" if y.get("arbetsgivare") else "")
+            hist.append(("Yrke", y, v))
+        for b in p.get("bostad") or []:
+            v = ", ".join(x for x in (b.get("adress"), b.get("forsamling"), b.get("ort")) if x)
+            hist.append(("Bostad", b, v))
+        for e in p.get("ekonomi") or []:
+            delar_ = []
+            ar_e = artal(e.get("datum"))
+            for nyckel, namn in (("inkomst", "inkomst"), ("formogenhet", "förmögenhet")):
+                if e.get(nyckel) is None:
+                    continue
+                txt = f"{namn} {kr(e[nyckel])}"
+                r = kpi.omrakna(e[nyckel], ar_e, index=self.kpi) if ar_e else None
+                if r:
+                    txt += f" (≈ {kr(r[0])} i {r[1]} års penningvärde)"
+                delar_.append(txt)
+            hist.append(("Ekonomi", e, ", ".join(delar_) or "–"))
+        for u in p.get("utbildning") or []:
+            hist.append(("Utbildning", u, u.get("titel", "")))
+        hist.sort(key=lambda h: (artal(h[1].get("datum")) is None, artal(h[1].get("datum")) or 0))
+        return hist
+
+    def trad_json(self):
+        ut = []
+        for pid, p in self.P.items():
+            dold = pid in self.dold
+            fr = [] if self.publik else [{"id": f["id"], "fraga": f["fraga"]} for f in self.s.fragor_for(pid)]
+            ut.append({
+                "id": pid, "kon": p["kon"],
+                "namn": "Levande person" if dold else self.s.visningsnamn(p),
+                "relation": p["_relation"], "gren": p["_gren"],
+                "ar": "" if dold else self.ar(p),
+                "ort": "" if dold else p.get("ort", ""),
+                "fodd": "" if dold else " ".join(x for x in [visa_datum((p.get("fodd") or {}).get("datum")),
+                                                              (p.get("fodd") or {}).get("ort", "")] if x),
+                "dod": "" if dold else visa_datum((p.get("dod") or {}).get("datum")),
+                "konfidens": "" if dold else self.s.konfidens(p),
+                "platshallare": bool(p.get("platshallare")),
+                "sammanfattning": "" if dold else (p.get("anteckning") or "").strip().split("\n")[0],
+                "tilltal": "" if dold else p.get("tilltal", ""),
+                "fodd_namn": "" if dold else p.get("fodd_namn", ""),
+                "begravd": "" if dold else " ".join(x for x in [visa_datum((p.get("begravd") or {}).get("datum")),
+                                                                 (p.get("begravd") or {}).get("ort", "")] if x),
+                "vigsel": [] if dold else [{"datum": visa_datum(v.get("datum")), "med": v.get("med", "")}
+                                           for v in p.get("vigsel") or []],
+                "liv": [] if dold else [{"ar": visa_datum(f.get("datum")), "typ": r, "text": v,
+                                         "konfidens": f.get("konfidens", "")}
+                                        for r, f, v in self.livshistoria(p)],
+                "fragor": fr,
+                "sida": "" if dold else f"personer/{pid}.html",
+                "foraldrar": self.s.foraldrar(pid),
+                "barn": p["_barn"], "partner": p["_partner"],
+                "sortering": self.sortering(p)[0] * 1000 + self.sortering(p)[1],
+            })
+        start = self.s.proband
+        if start in self.dold:
+            synliga = [p for p in self.P.values() if p["id"] not in self.dold and p["_ana"] and not p.get("platshallare")]
+            if synliga:  # annars (t.ex. nytt uppdrag med bara levande) visas probanden anonymt
+                start = min(synliga, key=lambda p: p["_generation"])["id"]
+        return {"start": start, "personer": ut}
+
+    # -------------------------------------------------------- sidor
+    def index(self):
+        anor = [p for p in self.P.values() if p["_ana"] and not p.get("platshallare")]
+        bekr = sum(1 for p in anor if self.s.konfidens(p) == "bekräftad")
+        oppna = sum(1 for q in self.s.fragor if q.get("status") in ("öppen", "pågår"))
+        djupast = max((p.get("_generation") or 0) for p in anor)
+        tal = f"""<ul class="tal">
+<li><strong>{len(anor)}</strong> kända anor</li>
+<li><strong>{bekr}</strong> med belagda uppgifter</li>
+<li><strong>{djupast}</strong> generationer bakåt</li>
+{'' if self.publik else f'<li><strong>{oppna}</strong> öppna frågor</li>'}
+</ul>"""
+        forkl = "".join(f'<li><span class="gren {g}"></span>{E(gren_namn(PROJEKT, g, med_efternamn=False))}</li>' for g in GRENAR)
+        forkl += ('<li><span class="mark bekraftad">bekräftad</span></li><li><span class="mark att-verifiera">att verifiera</span></li>'
+                  '<li><span class="mark osaker">osäker</span></li><li><span class="mark platshallare">okänd person</span></li>')
+        inner = f"""<h1>Släktträd</h1>
+{f'<p class="ingress">{BESKRIVNING}</p>' if BESKRIVNING else ''}
+<p class="ingress">Fyra grenar bakåt från probanden. Klicka på ett kort för att centrera trädet och se en sammanfattning.
+Färgpricken visar hur väl personens uppgifter är belagda.</p>
+{tal}
+<div class="trad-verktyg">
+  <label for="centrera">Centrera på</label> <select id="centrera"></select>
+  <ul class="forklaring" aria-label="Förklaring">{forkl}</ul>
+</div>
+<div class="trad-yta">
+  <div id="FamilyChart" class="f3" role="application" aria-label="Interaktivt släktträd"></div>
+  <aside id="info" class="infopanel" hidden aria-labelledby="info-rubrik">
+    <button class="stang" type="button" aria-label="Stäng">&times;</button>
+    <div id="info-innehall"></div>
+  </aside>
+</div>
+<p class="dov">Trädet kräver JavaScript. Samma uppgifter finns som tabell under <a href="personer/index.html">Personer</a>.
+Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHeritage, Ancestry m.fl.</p>"""
+        huvud = ('<link rel="stylesheet" href="assets/vendor/family-chart.css">\n'
+                 '<script src="assets/vendor/d3.min.js" defer></script>\n'
+                 '<script src="assets/vendor/family-chart.min.js" defer></script>\n'
+                 '<script src="assets/trad.js" defer></script>')
+        return sida("Släktträd", inner, "index.html", 0, self.publik, bred=True, huvud=huvud)
+
+    def personlista(self):
+        delar = ['<h1>Personer</h1><p class="ingress">Alla personer i registret, per gren och generation.</p>']
+        for g in ("stam",) + GRENAR + ("övrigt",):
+            ps = sorted((p for p in self.P.values() if p["_gren"] == g), key=self.sortering)
+            if not ps:
+                continue
+            rader = []
+            for p in ps:
+                pid = p["id"]
+                dold = pid in self.dold
+                rader.append(f"""<tr><th scope="row">{self.lank(pid, 1)}</th>
+<td data-rubrik="Relation">{E(p['_relation'])}</td>
+<td data-rubrik="Född" class="tal-kol">{'' if dold else E(visa_datum((p.get('fodd') or {}).get('datum')))}</td>
+<td data-rubrik="Död" class="tal-kol">{'' if dold else E(visa_datum((p.get('dod') or {}).get('datum')))}</td>
+<td data-rubrik="Ort">{'' if dold else E(p.get('ort', ''))}</td>
+<td data-rubrik="Status">{'' if dold else mark(self.s.konfidens(p))}</td></tr>""")
+            delar.append(f"""<h2><span class="gren {g}"></span>{E(GREN_NAMN[g])}</h2>
+<div class="tabell" tabindex="0" role="region" aria-labelledby="t-{g}"><table>
+<caption id="t-{g}" class="dov">{len(ps)} personer</caption>
+<thead><tr><th scope="col">Namn</th><th scope="col">Relation</th><th scope="col">Född</th><th scope="col">Död</th><th scope="col">Ort</th><th scope="col">Status</th></tr></thead>
+<tbody>{''.join(rader)}</tbody></table></div>""")
+        return sida("Personer", "\n".join(delar), "personer/index.html", 1, self.publik)
+
+    def personsida(self, pid):
+        p = self.P[pid]
+        rader = []
+
+        def rad(rubrik, fakt, varde):
+            rader.append(f"""<tr><th scope="row">{rubrik}</th><td data-rubrik="Uppgift">{varde}</td>
+<td data-rubrik="Källa">{self.kallor_html(fakt.get('kalla'))}</td>
+<td data-rubrik="Konfidens">{mark(fakt.get('konfidens'))}{f'<br><span class="dov">{E(fakt["anm"])}</span>' if fakt.get('anm') else ''}</td></tr>""")
+
+        for nyckel, rubrik in (("fodd", "Född"), ("dod", "Död"), ("begravd", "Begravd")):
+            f = p.get(nyckel)
+            if f:
+                rad(rubrik, f, E(", ".join(x for x in [visa_datum(f.get("datum")), f.get("ort", "")] if x)))
+        for v in p.get("vigsel") or []:
+            med = f" med {self.lank(v['med'])}" if v.get("med") else ""
+            rad("Vigsel", v, E(visa_datum(v.get("datum"))) + med)
+        hist = self.livshistoria(p)
+        for rubrik, f, v in hist:
+            d = visa_datum(f.get("datum"))
+            rad(rubrik, f, E(f"{d}: {v}" if d else v))
+        f = p.get("foraldrar") or {}
+        if f.get("far") or f.get("mor"):
+            rad("Föräldrar", f, " och ".join(self.lank(x) for x in (f.get("far"), f.get("mor")) if x))
+
+        fakta = (f"""<div class="tabell" tabindex="0" role="region" aria-labelledby="fakta-rubrik"><table>
+<caption id="fakta-rubrik">Uppgifter och belägg</caption>
+<thead><tr><th scope="col">Uppgift</th><th scope="col">Värde</th><th scope="col">Källa</th><th scope="col">Konfidens</th></tr></thead>
+<tbody>{''.join(rader)}</tbody></table></div>""" if rader else '<p class="dov">Inga belagda uppgifter ännu.</p>')
+
+        fam = []
+        if p["_partner"]:
+            fam.append(f"<p><strong>Partner:</strong> {', '.join(self.lank(x) for x in p['_partner'])}</p>")
+        if p["_barn"]:
+            fam.append(f"<p><strong>Barn:</strong> {', '.join(self.lank(x) for x in p['_barn'])}</p>")
+        syskon = sorted({b for x in self.s.foraldrar(pid) for b in self.P[x]["_barn"]} - {pid})
+        if syskon:
+            fam.append(f"<p><strong>Syskon:</strong> {', '.join(self.lank(x) for x in syskon)}</p>")
+        andra = "".join(f"<li>{E(n)}</li>" for n in p.get("andra_namn") or [])
+
+        fragor = "" if self.publik else "".join(
+            f'<li><a href="../fragor.html#{E(q["id"])}">{E(q["fraga"])}</a></li>' for q in self.s.fragor_for(pid))
+        ovriga = self.kallor_html(p.get("kallor")) if p.get("kallor") else ""
+        foton = "".join(f'<img class="foto" src="../bilder/{E(b)}" alt="{E(p["namn"])}" loading="lazy">'
+                        for b in self.foton(p))
+        inner = f"""<p class="etikett"><span class="gren {E(p['_gren'])}"></span>{E(p['_relation'])}
+{f' · generation {p["_generation"]}' if p.get('_generation') else ''}</p>
+<h1>{E(self.s.visningsnamn(p))}</h1>
+<p>{mark(self.s.konfidens(p))}</p>
+{foton}
+{fakta}
+<div class="fakta-grid" style="margin-top:1.5rem">
+<section class="kort-ruta"><h2>Familj</h2>{''.join(fam) or '<p class="dov">–</p>'}
+{f'<h2>Andra namnformer</h2><ul>{andra}</ul>' if andra else ''}</section>
+{f'<section class="kort-ruta"><h2>Anteckning</h2><p class="anteckning">{E(p["anteckning"].strip())}</p></section>' if p.get('anteckning') else ''}
+{f'<section class="kort-ruta"><h2>Öppna frågor</h2><ul>{fragor}</ul></section>' if fragor else ''}
+{f'<section class="kort-ruta"><h2>Övriga källor</h2><p>{ovriga}</p></section>' if ovriga else ''}
+</div>
+<p class="dov">Datafil: <code>data/personer/{pid}.yaml</code></p>"""
+        return sida(p["namn"], inner, "", 1, self.publik)
+
+    def fragesida(self):
+        delar = ["""<h1>Öppna frågor</h1>
+<p class="ingress">Forskningsfrågorna i prioritetsordning, med nästa steg och det som redan prövats.
+Datafil: <code>data/fragor.yaml</code>.</p>"""]
+        for q in sorted(self.s.fragor, key=lambda q: (q.get("status") == "löst", q.get("prioritet", 9))):
+            pers = ", ".join(self.lank(x, 0) for x in q.get("personer") or [])
+            steg = "".join(f"<li>{E(x)}</li>" for x in q.get("nasta_steg") or [])
+            provat = "".join(
+                f"<li><strong>{E(str(x.get('datum', '')))}</strong> {E(x.get('var', ''))}: {E(x.get('resultat', ''))}</li>"
+                for x in q.get("provat") or [])
+            slakt = '<p><span class="mark att-verifiera">fråga släkten</span></p>' if q.get("fraga_slakten") else ""
+            delar.append(f"""<article class="fraga p{q.get('prioritet', 3)}" id="{E(q['id'])}">
+<p class="etikett">Prioritet {q.get('prioritet', '?')} · {E(q.get('status', ''))}</p>
+<h3>{E(q['fraga'])}</h3>
+<p class="dov">Gäller: {pers}</p>
+{slakt}
+{f'<p class="anteckning">{E(q["bakgrund"].strip())}</p>' if q.get('bakgrund') else ''}
+{f'<p><strong>Nästa steg</strong></p><ol>{steg}</ol>' if steg else ''}
+{f'<p><strong>Redan prövat</strong></p><ul>{provat}</ul>' if provat else ''}
+</article>""")
+        return sida("Frågor", "\n".join(delar), "fragor.html", 0, self.publik)
+
+    def kallsida(self):
+        citerad = {k: set() for k in self.s.kallor}
+        for pid, p in self.P.items():
+            fakta = [p.get(k) or {} for k in ("fodd", "dod", "begravd", "foraldrar")]
+            fakta += [v for lista in LISTOR for v in p.get(lista) or []]
+            ids = {k for f in fakta for k in f.get("kalla") or []} | set(p.get("kallor") or [])
+            for k in ids:
+                if k in citerad and pid not in self.dold:
+                    citerad[k].add(pid)
+        rader = []
+        for k, kk in self.s.kallor.items():
+            titel = f'<a href="{E(kk["url"])}" rel="noopener">{E(kk["titel"])}</a>' if kk.get("url") else E(kk["titel"])
+            info = " ".join(E(x) for x in [kk.get("referens", ""), kk.get("anm", "")] if x)
+            pers = ", ".join(self.lank(x, 0) for x in sorted(citerad[k]))
+            rader.append(f"""<tr id="{E(k)}"><th scope="row">{titel}</th>
+<td data-rubrik="Typ">{KTYP.get(kk.get('typ'), E(kk.get('typ', '')))}</td>
+<td data-rubrik="Anmärkning">{info}</td><td data-rubrik="Används för">{pers}</td></tr>""")
+        inner = f"""<h1>Källor</h1>
+<p class="ingress">Primärkällor och register väger tyngst. Sekundärkällor (släktböcker, andras träd) och
+släktens minne är ledtrådar tills de stämts mot kyrkböcker.</p>
+<div class="tabell" tabindex="0" role="region" aria-labelledby="kallor-rubrik"><table>
+<caption id="kallor-rubrik">{len(self.s.kallor)} källor</caption>
+<thead><tr><th scope="col">Källa</th><th scope="col">Typ</th><th scope="col">Anmärkning</th><th scope="col">Används för</th></tr></thead>
+<tbody>{''.join(rader)}</tbody></table></div>"""
+        return sida("Källor", inner, "kallor.html", 0, self.publik)
+
+    def loggsida(self):
+        f = ROT / "research" / "logg.md"
+        inner = markdown(f.read_text(encoding="utf-8")) if f.exists() else "<p>Ingen logg ännu.</p>"
+        return sida("Forskningslogg", inner, "logg.html", 0, self.publik)
+
+    # -------------------------------------------------------- GEDCOM
+    def grensida(self):
+        """Nuläge och logg per gren, från grenar/<mapp>/LAGE.md och logg.md."""
+        def las(fil):
+            if not fil.exists():
+                return ""
+            rader = fil.read_text(encoding="utf-8").splitlines()
+            if rader and rader[0].startswith("# "):
+                rader = rader[1:]  # grenens egen rubrik ersätts av sidans
+            return "\n".join(rader)
+
+        delar, innehall = [], []
+        for g in GRENAR:
+            mapp = ROT / "grenar" / GREN_MAPP[g]
+            delar.append(f'<li><a href="#{g}"><span class="gren {g}"></span>{E(GREN_NAMN[g])}</a></li>')
+            logg = las(mapp / "logg.md")
+            innehall.append(
+                f'<section id="{g}" class="gren-del"><h2><span class="gren {g}"></span>{E(GREN_NAMN[g])}</h2>'
+                f'<p class="liten">Mapp: <code>grenar/{GREN_MAPP[g]}/</code></p>'
+                f'{markdown(las(mapp / "LAGE.md"))}'
+                + (f'<details><summary>Grenens logg</summary>{markdown(logg)}</details>' if logg else "")
+                + "</section>")
+        inner = (f'<p>Varje gren har en egen mapp med kontext, nuläge och logg. '
+                 f'Gemensamma pass står i <a href="logg.html">loggen</a>.</p>'
+                 f'<nav aria-label="Grenar"><ul class="grenlista">{"".join(delar)}</ul></nav>'
+                 + "".join(innehall))
+        return sida("Grenar – nuläge", inner, "grenar.html", 0, self.publik)
+
+    def gedcom(self):
+        ind = {pid: f"I{i + 1}" for i, pid in enumerate(self.P)}
+        fams, fam_av = {}, {}
+        for pid in self.P:
+            par = tuple(self.s.foraldrar(pid))
+            if par:
+                if par not in fams:
+                    fams[par] = {"id": f"F{len(fams) + 1}", "barn": []}
+                fams[par]["barn"].append(pid)
+        for pid, p in self.P.items():  # vigslar utan gemensamma barn
+            for v in p.get("vigsel") or []:
+                m = v.get("med")
+                if m and not any(set(k) == {pid, m} for k in fams):
+                    par = tuple(sorted((pid, m), key=lambda x: self.P[x]["kon"] != "M"))
+                    fams[par] = {"id": f"F{len(fams) + 1}", "barn": []}
+        for par, f in fams.items():
+            for x in par:
+                fam_av.setdefault(x, []).append(f["id"])
+        L = ["0 HEAD", "1 SOUR slaktforsk", "1 GEDC", "2 VERS 5.5.1", "2 FORM LINEAGE-LINKED", "1 CHAR UTF-8"]
+        for pid, p in self.P.items():
+            L.append(f"0 @{ind[pid]}@ INDI")
+            if pid in self.dold:
+                L += ["1 NAME Levande /Person/", f"1 SEX {p['kon']}"]
+            else:
+                ord_ = p["namn"].split()
+                fornamn, efternamn = " ".join(ord_[:-1]), ord_[-1]
+                L.append(f"1 NAME {fornamn} /{p.get('fodd_namn') or efternamn}/")
+                if p.get("fodd_namn"):
+                    L += [f"1 NAME {fornamn} /{efternamn}/", "2 TYPE married"]
+                if p.get("tilltal"):
+                    L.append(f"2 NICK {p['tilltal']}")
+                L.append(f"1 SEX {p['kon']}")
+                for nyckel, tagg in (("fodd", "BIRT"), ("dod", "DEAT"), ("begravd", "BURI")):
+                    f = p.get(nyckel)
+                    if f:
+                        L.append(f"1 {tagg}")
+                        if gedcom_datum(f.get("datum")):
+                            L.append(f"2 DATE {gedcom_datum(f.get('datum'))}")
+                        if f.get("ort"):
+                            L.append(f"2 PLAC {f['ort']}")
+                        for k in f.get("kalla") or []:
+                            L.append(f"2 SOUR {self.s.kallor[k]['titel']}")
+                for y in p.get("yrke") or []:
+                    L.append(f"1 OCCU {y.get('titel', '')}")
+                    if gedcom_datum(y.get("datum")):
+                        L.append(f"2 DATE {gedcom_datum(y.get('datum'))}")
+                for bo in p.get("bostad") or []:
+                    L.append("1 RESI")
+                    if gedcom_datum(bo.get("datum")):
+                        L.append(f"2 DATE {gedcom_datum(bo.get('datum'))}")
+                    if bo.get("ort"):
+                        L.append(f"2 PLAC {bo['ort']}")
+                    if bo.get("adress"):
+                        L.append(f"2 ADDR {bo['adress']}")
+                for e in p.get("ekonomi") or []:
+                    L += ["1 EVEN", "2 TYPE Inkomst och förmögenhet"]
+                    if gedcom_datum(e.get("datum")):
+                        L.append(f"2 DATE {gedcom_datum(e.get('datum'))}")
+                    txt = ", ".join(f"{k} {e[k]} kr" for k in ("inkomst", "formogenhet") if e.get(k) is not None)
+                    if txt:
+                        L.append(f"2 NOTE {txt}")
+                for u in p.get("utbildning") or []:
+                    L.append(f"1 EDUC {u.get('titel', '')}")
+                    if gedcom_datum(u.get("datum")):
+                        L.append(f"2 DATE {gedcom_datum(u.get('datum'))}")
+                if p.get("ort") and not p.get("dod"):
+                    L += ["1 RESI", f"2 PLAC {p['ort']}"]
+                if p.get("anteckning"):
+                    L.append("1 NOTE " + " ".join(p["anteckning"].split()))
+            fr = tuple(self.s.foraldrar(pid))
+            if fr:
+                L.append(f"1 FAMC @{fams[fr]['id']}@")
+            for fid in fam_av.get(pid, []):
+                L.append(f"1 FAMS @{fid}@")
+        for par, f in fams.items():
+            L.append(f"0 @{f['id']}@ FAM")
+            for x in par:
+                L.append(f"1 {'HUSB' if self.P[x]['kon'] == 'M' else 'WIFE'} @{ind[x]}@")
+            for b in f["barn"]:
+                L.append(f"1 CHIL @{ind[b]}@")
+        L.append("0 TRLR")
+        return "\n".join(L) + "\n"
+
+    # -------------------------------------------------------- skriv
+    def omraknare(self):
+        """Inflationsomräknare (SCB:s KPI, juli 1914=100) som körs i webbläsaren."""
+        if not self.kpi:
+            return sida("Omräknare", "<h1>Omräknare</h1><p>data/kpi.yaml saknas – kör "
+                        "<code>python3 system/scripts/kpi.py --hamta</code>.</p>", "omraknare.html", 0, self.publik)
+        forsta, sista = min(self.kpi), max(self.kpi)
+        data = json.dumps({str(k): v for k, v in sorted(self.kpi.items())})
+        inner = f"""<h1>Inflationsomräknare</h1>
+<p class="ingress">Räkna om ett belopp från ett år till ett annat med SCB:s konsumentprisindex
+(KPI, juli 1914&nbsp;=&nbsp;100). Serien täcker {forsta}–{sista}. Inkomster och förmögenheter i
+personprofilerna räknas om automatiskt till {sista} års penningvärde.</p>
+<form id="omr" class="omraknare" onsubmit="return false">
+  <p><label for="belopp">Belopp (kr)</label><br><input id="belopp" type="number" min="0" step="any" value="5700" inputmode="decimal"></p>
+  <p><label for="fran">Från år</label><br><input id="fran" type="number" min="{forsta}" max="{sista}" value="1930"></p>
+  <p><label for="till">Till år</label><br><input id="till" type="number" min="{forsta}" max="{sista}" value="{sista}"></p>
+</form>
+<p id="svar" class="ingress" aria-live="polite"></p>
+<p class="dov">Källa: {E(kpi.KALLA)}. KPI mäter prisutvecklingen på konsumtionsvaror; den säger
+inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000–3&nbsp;000 kr/år kring 1930.</p>
+<script>
+(function () {{
+  const KPI = {data};
+  const f = n => Math.round(n).toLocaleString("sv-SE");
+  const el = id => document.getElementById(id);
+  function rakna() {{
+    const b = parseFloat(el("belopp").value), a = el("fran").value, t = el("till").value;
+    if (isNaN(b) || !(a in KPI) || !(t in KPI)) {{
+      el("svar").textContent = "Ange ett belopp och två år mellan {forsta} och {sista}.";
+      return;
+    }}
+    const v = b * KPI[t] / KPI[a];
+    el("svar").innerHTML = "<strong>" + f(b) + " kr</strong> år " + a + " motsvarar <strong>" + f(v) +
+      " kr</strong> i " + t + " års penningvärde (faktor " + (KPI[t] / KPI[a]).toLocaleString("sv-SE", {{maximumFractionDigits: 2}}) + ").";
+  }}
+  ["belopp", "fran", "till"].forEach(id => el(id).addEventListener("input", rakna));
+  rakna();
+}})();
+</script>"""
+        return sida("Omräknare", inner, "omraknare.html", 0, self.publik)
+
+    def skriv(self):
+        if UT.exists():
+            shutil.rmtree(UT)
+        (UT / "personer").mkdir(parents=True)
+        (UT / "assets" / "vendor").mkdir(parents=True)
+        for f in (SYSTEM / "webb").iterdir():
+            shutil.copy(f, UT / "assets" / f.name)
+        for f in (SYSTEM / "vendor").iterdir():
+            if f.is_file():
+                shutil.copy(f, UT / "assets" / "vendor" / f.name)
+        if (ROT / "bilder").exists():
+            dolda_slug = {slug(self.P[x]["namn"]) for x in self.dold} | self.dold
+            (UT / "bilder").mkdir()
+            for f in (ROT / "bilder").iterdir():
+                if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") and \
+                        re.sub(r"[-_]?\d+$", "", f.stem.lower()) not in dolda_slug:
+                    shutil.copy(f, UT / "bilder" / f.name)
+        w = lambda namn, txt: (UT / namn).write_text(txt, encoding="utf-8")
+        w("index.html", self.index())
+        w("data.json", json.dumps(self.trad_json(), ensure_ascii=False))
+        w("personer/index.html", self.personlista())
+        for pid in self.P:
+            if pid not in self.dold:
+                w(f"personer/{pid}.html", self.personsida(pid))
+        w("kallor.html", self.kallsida())
+        if not self.publik:
+            w("fragor.html", self.fragesida())
+            w("logg.html", self.loggsida())
+            w("grenar.html", self.grensida())
+        w("omraknare.html", self.omraknare())
+        w("slaktforskning.ged", self.gedcom())
+        w(".nojekyll", "")
+        print(f"Byggde {UT.relative_to(ROT)}/ ({'publik' if self.publik else 'fullständig'} version): "
+              f"{len(self.P) - len(self.dold)} personsidor, {len(self.dold)} dolda levande.")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--publik", action="store_true", help="dölj levande personer, frågor och logg")
+    ap.add_argument("--serva", action="store_true", help="starta lokal server på port 8000 efter bygget")
+    a = ap.parse_args()
+    fel, _ = validera(Slakt())
+    if fel:
+        print("\n".join("FEL: " + f for f in fel))
+        raise SystemExit("Avbryter: rätta felen (python3 scripts/kontrollera.py).")
+    Bygg(a.publik).skriv()
+    if a.serva:
+        import functools, http.server
+        h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(UT))
+        print("Öppna http://localhost:8000")
+        http.server.ThreadingHTTPServer(("", 8000), h).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

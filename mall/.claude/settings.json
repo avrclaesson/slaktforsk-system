@@ -1,0 +1,16 @@
+{
+  "enabledMcpjsonServers": ["playwright"],
+  "permissions": {
+    "allow": [
+      "Bash(python3 system/scripts/kontrollera.py)",
+      "Bash(python3 system/scripts/bygg.py)",
+      "Bash(python3 system/scripts/bygg.py --publik)",
+      "mcp__playwright__browser_navigate",
+      "mcp__playwright__browser_navigate_back",
+      "mcp__playwright__browser_snapshot",
+      "mcp__playwright__browser_take_screenshot",
+      "mcp__playwright__browser_wait_for",
+      "mcp__playwright__browser_tabs"
+    ]
+  }
+}

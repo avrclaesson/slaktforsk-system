@@ -1,0 +1,63 @@
+---
+name: forska
+description: Kör en forskningsrunda på släktforskningens öppna frågor – välj fråga, skicka den till rätt grenmapp (grenar/<gren>/), sök i källor (webbläsaragent via Playwright MCP, webbsök), granska fynden, för in dem i data/ med källa och konfidens, uppdatera grenens läge och logg, och bygg. Använd när användaren skriver /forska, "forska vidare", "ta nästa fråga", "leta efter NAMN" eller vill att agenten själv driver forskningen framåt.
+argument-hint: "[fråga-id | person-id | gren | fritext]  (tomt = högst prioriterade öppna frågan)"
+---
+
+# /forska – en forskningsrunda
+
+Roten är dispatcher; varje gren i `grenar/` är en egen specialist (se rotens `CLAUDE.md`).
+Läs skillen `slaktforskning` (datamodell och regler) och dess `referens/` vid behov.
+
+## 1. Välj fråga och gren
+- Argument är ett fråge-id i `data/fragor.yaml`: ta den.
+- Argument är ett grennamn (farfar/farmor/morfar/mormor): läs grenens `LAGE.md` och ta det
+  översta öppna steget där.
+- Argument är ett person-id eller ett namn: ta personens öppna frågor, eller skapa en ny fråga.
+- Inget argument: läs alla fyra `grenar/*/LAGE.md` och ta öppna frågor med lägst `prioritet`.
+  Hoppa över `fraga_slakten: true` om inte användaren bett om det, och frågor vars nästa steg
+  kräver en spärrad sajt i den här miljön.
+- Grenen fås ur personernas `_gren` (eller listan i rotens `CLAUDE.md`).
+- Läs frågans `bakgrund`, `nasta_steg`, `provat` **och grenens `logg.md`**. Upprepa aldrig ett
+  prövat spår utan ny vinkel.
+
+## 2. Planera (kort, i chatten)
+2–5 rader: vilken person, vilka källor i vilken ordning, vad som räknas som svar. Kontrollera
+nätverket och spärrarna: Riksarkivet (ALTCHA), Geneanet och Anbytarforum (Cloudflare) kräver att
+användaren klickar i kontrollen i en lokal session. Säg det direkt om det blockerar.
+
+## 3. Sök – en forskare per gren
+- En fråga: gör sökningen själv med grenens `CLAUDE.md` som kontext.
+- Frågor i flera grenar: starta en `forskare`-agent per gren och ge den **grenmappen**
+  (`grenar/<gren>/`), fråge-id, personernas kända data och vilka källor den ska börja med.
+  Agenten läser själv grenens `CLAUDE.md`, `LAGE.md` och `logg.md`.
+- **Bara en agent åt gången får använda webbläsaren**; de andra arbetar med WebSearch/WebFetch
+  (se referens/webblasare.md).
+
+## 4. Granska
+Låt `granskare`-agenten pröva fynden (eller pröva själv med samma checklista om fyndet är litet).
+Ett underkänt fynd förs in som `att verifiera` eller i `provat`, aldrig som `bekräftad`.
+
+## 5. För in
+För in **hela posten**: bostad, yrke, ekonomi (inkomst/förmögenhet), utbildning och hushållet – se
+"Samla hela posten" i skillen `slaktforskning`. Följ sedan "Arbetsgång för ett fynd" i skillen `slaktforskning`: personfiler, `kallor.yaml`, `fragor.yaml`
+(steg, `provat`, status). Kör sedan:
+
+```bash
+python3 system/scripts/kontrollera.py && python3 system/scripts/bygg.py
+```
+
+## 6. Lär grenen
+För varje gren som berördes:
+- `grenar/<gren>/logg.md`: ny post överst med datum – sökt, var, resultat, döda spår.
+- `grenar/<gren>/LAGE.md`: skriv om så den visar nuläget (belagt, öppet, nästa konkreta steg,
+  vad som kräver användaren).
+- `grenar/<gren>/CLAUDE.md` → "Lärdomar": bara *varaktiga* insikter om källor och metod
+  (agentens LÄRDOMAR-avsnitt), en daterad rad per insikt. Rätta fakta i grenens CLAUDE.md om de
+  visat sig fel.
+
+## 7. Avsluta
+- Committa med ett svenskt meddelande som säger vad som hittades ("Farmors gren: Annas far
+  identifierad som ...", "Morfars gren: Pers födelse bekräftad i Vimmerby C:6").
+- Rapportera: vad som hittades och med vilken konfidens, vad som inte gav något, och vad som
+  kräver användaren (CAPTCHA, inloggning, skärmdump, fråga släkten).

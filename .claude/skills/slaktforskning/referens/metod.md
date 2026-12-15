@@ -1,0 +1,84 @@
+# Forskningsmetod
+
+## Grundregler
+- Sök innan du påstår. Säg ärligt när en sökning inte gav något, och logga det som ett dött spår.
+- Börja från det kända och gå bakåt en generation i taget. Lås inga led utan källa.
+- Skilj noga på namnlika personer (olika generationer, gårdar, socknar).
+- Familjeminnet är nära men sällan exakt ("Elvira" som i källan var "Linnea", förnamn i annan
+  ordning, Claes-Erik/Klas-Erik, Britt-Marie/Britt-Mari). Matcha på datum och ort, inte på stavning.
+
+## Bakåtmetoden (Sveriges Befolkning och husförhör)
+1. Hitta personen som **vuxen** (SvB 1950/1940/1960). Då får du födelsedatum och födelseförsamling.
+2. Hitta samma person som **barn** i ett tidigare hushåll (SvB 1910/1900/1890 eller BiS).
+   "Samma hushåll" visar föräldrar och syskon på en gång.
+3. Bekräfta i **födelseboken** (serie C), där föräldrarna namnges vid dopet.
+4. Upprepa för föräldrarna. Flera hushåll för samma person visar flyttkedjan, och den talar om
+   vilka församlingars böcker som gäller.
+
+Fält i SvB/BiS att läsa: Födelseplats, Boendeförsamling, Tidsperiod, **Länktips** (ger
+födelsebokens volym, t.ex. "Norrköpings Borg C:5 (1895–1911)"), och Samma hushåll. Läs alla fält,
+inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräkning.
+
+## Namn
+- **Patronymikon:** Nilsson/Nilsdotter = barn till Nils. Ger förälderns förnamn. Finska motsvarigheter:
+  `-poika` (son) och `-tytär` (dotter), t.ex. Gustavinpoika = Gustavs son, Matintytär = Matts dotter.
+- **Barn födda utom äktenskap** får moderns efternamn om inte fadern erkänner faderskapet;
+  erkännandet antecknas i födelseboken. Ett barn som bär ett annat efternamn än den ogifta modern
+  har ofta en erkänd far med det namnet.
+- **Gift kvinna:** registren byter efternamn vid vigsel. Leta under flicknamnet före vigseln.
+- **Tilltalsnamn** är ofta inte första förnamnet. Stavning varierar (Engelbrekt/Engelbert,
+  Andersson/Andersén, Lindqvist/Lindkvist).
+- **Ovanliga efternamn är sökingångar, men inte bevis.** Koppla inte ihop släkter på namnet ensamt.
+- **Tornedalen:** gårdsnamn fungerade som efternamn och kunde byta när man flyttade eller gifte in
+  sig på en gård (t.ex. Niemi → Niemi-Kangas). "e." betyder "eller" (alias).
+
+## Orter och församlingar
+- **Sjukhusfödslar** skrevs i moderns **hemförsamling**, inte där lasarettet låg.
+- **Församlingar byter namn och gränser.** Degerfors (AC) heter Vindeln sedan 1970; Borg blev
+  Norrköpings Borg 1936. Arkivet listar ofta äldre poster under det **moderna** namnet.
+- **Övertorneå** var en socken på båda sidor Torne älv före 1809. Äldre poster kan ligga i finska
+  arkiv (Ylitornio) och vara skrivna på latin eller finska.
+- **Gårds- och torpnamn** slås upp i ISOF:s ortnamnsregister. Finns namnet inte som bebyggelse i
+  socknen är läsningen troligen fel.
+- **Seriebyten** (t.ex. kombinerad ministerialbok → separata C/E/F-serier ca 1810–1820) gör att en
+  serie kan se ut att sluta medan fortsättningen ligger på en egen rad.
+
+## Kyrkboksserier (svenska)
+| Serie | Innehåll |
+|---|---|
+| A I / A II | Husförhörslängder / församlingsböcker – hushåll, flyttar |
+| B | In- och utflyttningslängder |
+| C | Födelse- och dopböcker |
+| E | Lysnings- och vigselböcker |
+| F | Död- och begravningsböcker |
+| H | Bouppteckningar (även i häradsrättens arkiv, serie F II) |
+
+## Vad varje källa ger (för livshistorian)
+| Källa | Bostad | Yrke | Ekonomi | Utbildning | Övrigt |
+|---|---|---|---|---|---|
+| Folkräkning 1880–1910 (Riksarkivet, gratis) | församling + hemort (gård/kvarter) | ja | – | – | hela hushållet, familjeställning, civilstånd |
+| **Folkräkning 1930** (Riksarkivet, gratis) | församling + adress (kvarter, gata) | ja + yrke 1925 | **inkomst och förmögenhet** | **skolbildning** (kod 1–8) | inflyttningsår, inflyttad från |
+| Sveriges Befolkning 1940/1950/1960 (ArkivDigital) | församling, ofta adress | ja | – | – | länktips till födelsebok |
+| Rotemansarkivet, Stockholm 1878–1926 (Stadsarkivet) | gata och nummer, varje flytt | ja | – | – | in- och utflyttning med datum |
+| Röda boken, Stockholm 1927–1973 (Stadsarkivet) | adress per år | titel | – | – | telefon; firmor listas med namn |
+| Husförhörslängder / församlingsböcker | gård, flytt in/ut med datum | ja | – | läskunnighet | nattvard, anmärkningar |
+| Vem är vem (runeberg.org) | bostadsort | hela yrkesbanan | – | examina | barn med födelseår, föräldrar |
+| SvenskaGravar / gravar.se | **hemort vid döden** | ibland titel | – | – | gravkamrater = familj |
+| Bouppteckningar | dödsbostad | titel | **tillgångar, skulder** | – | arvingar |
+| Aktiebolag 1901–1935 (Riksarkivet) | postadress | styrelseroll | aktiekapital | – | bolagets ändamål |
+
+Inkomsten i FR 1930 är taxerad årsinkomst i kronor; förmögenhet likaså. Jämför gärna med
+genomsnittet då (en industriarbetare tjänade ca 2 000–3 000 kr/år 1930).
+
+## Yrken och gissningar
+Ange yrke först när titelkolumnen i en post visar det. Annars "troligen" och `att verifiera`.
+
+## Rimlighet
+- Föräldrar ska vara ca 15–55 (mor ≤ ~50) år äldre än barnet. Valideringen varnar utanför 14–60.
+- En åldersvarning i andras träd betyder ofta en hoppad eller sammanslagen generation.
+- Samma förnamn i flera generationer på samma gård är vanligt – kontrollera födelseår.
+
+## Levande och nära nutid
+Personer födda efter ca 1930 är ofta sekretess- eller premiumbegränsade. Använd SvB 1950/1960/1970,
+Sveriges dödbok, gravregister, och fråga släkten. Telefonbokssajter används bara för att bekräfta
+att ett namn och en ort finns – ingenting därifrån skrivs in.

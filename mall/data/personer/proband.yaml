@@ -1,0 +1,6 @@
+# Byt filnamn och id till probandens förnamn (t.ex. anna.yaml / id: anna).
+id: proband
+namn: FÖRNAMN EFTERNAMN
+kon: F
+proband: true
+levande: true

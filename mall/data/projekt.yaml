@@ -1,0 +1,13 @@
+# Uppdragets inställningar. Läses av scripts/bygg.py och av Claude. Fyll i när uppdraget startar.
+titel: Släktforskning – FÖRNAMN EFTERNAMN
+beskrivning: |
+  Anor för FÖRNAMN EFTERNAMN. Uppdragsgivare: NAMN. Startat ÅÅÅÅ-MM-DD.
+  Samtycke till publicering: ja / nej / bara utan levande personer.
+# Valfritt efternamn per gren, visas som "Farfars gren (Andersson)".
+grenar: {}
+#  farfar: Andersson
+#  farmor: Nilsson
+#  morfar: Lind
+#  mormor: Berg
+# Släktböcker, andras träd och andra sekundärkällor som är viktiga i just det här uppdraget.
+sarskilda_kallor: []

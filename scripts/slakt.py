@@ -1,0 +1,406 @@
+"""Gemensam kod: läs data/, räkna ut släktrelationer, validera, integritetsregler."""
+from __future__ import annotations
+
+import datetime as _dt
+import pathlib
+import re
+
+import yaml
+
+SYSTEM = pathlib.Path(__file__).resolve().parent.parent  # slaktforsk-system (submodulen system/)
+
+
+def _hitta_projekt() -> pathlib.Path:
+    """Forskningsrepot som skripten arbetar på. I ett forskningsrepo ligger systemet i system/,
+    så projektet är mappen ovanför. SLAKTFORSK_PROJEKT kan peka ut ett annat. I själva
+    systemrepot används mall/ som exempelprojekt."""
+    import os
+    if os.environ.get("SLAKTFORSK_PROJEKT"):
+        return pathlib.Path(os.environ["SLAKTFORSK_PROJEKT"]).resolve()
+    if (SYSTEM.parent / "data" / "personer").is_dir():
+        return SYSTEM.parent
+    cwd = pathlib.Path.cwd().resolve()
+    for d in (cwd, *cwd.parents):
+        if d != SYSTEM and (d / "data" / "personer").is_dir():
+            return d
+    return SYSTEM / "mall"
+
+
+ROT = _hitta_projekt()  # forskningsrepots rot
+DATA = ROT / "data"
+
+KONFIDENS = ("bekräftad", "att verifiera", "osäker")
+GRENAR = ("farfar", "farmor", "morfar", "mormor")
+FAKTA = ("fodd", "dod", "begravd")
+# Listor av daterade uppgifter. bostad/yrke/ekonomi/utbildning bildar personens livshistoria.
+LISTOR = ("vigsel", "bostad", "yrke", "ekonomi", "utbildning")
+LEVANDE_GRANS_AR = 100  # okänd status + född inom så många år => behandla som levande
+GREN_BAS = {"stam": "Proband och föräldrar", "farfar": "Farfars gren", "farmor": "Farmors gren",
+            "morfar": "Morfars gren", "mormor": "Mormors gren", "övrigt": "Övriga"}
+
+
+# ---------------------------------------------------------------- inläsning
+def las_yaml(path: pathlib.Path):
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def las_projekt(rot: pathlib.Path = DATA) -> dict:
+    """Uppdragets inställningar i data/projekt.yaml (titel, beskrivning, grennamn)."""
+    f = rot / "projekt.yaml"
+    p = (las_yaml(f) if f.exists() else None) or {}
+    p.setdefault("titel", "Släktforskning")
+    p.setdefault("beskrivning", "")
+    p["grenar"] = p.get("grenar") or {}
+    return p
+
+
+def gren_namn(projekt: dict, gren: str, med_efternamn: bool = True) -> str:
+    """'Mormors gren (Berg)' om projekt.yaml anger ett namn för grenen."""
+    bas = GREN_BAS.get(gren, gren)
+    extra = projekt["grenar"].get(gren) if med_efternamn else None
+    return f"{bas} ({extra})" if extra else bas
+
+
+def gren_mappar(projekt: dict) -> dict:
+    """Varje gren har en egen mapp (folders as agents): grenar/<gren>-<efternamn>/ om projekt.yaml
+    anger ett efternamn för grenen, annars grenar/<gren>/."""
+    import unicodedata
+    ut = {}
+    for g in GRENAR:
+        namn = projekt["grenar"].get(g)
+        if namn:
+            a = unicodedata.normalize("NFKD", str(namn).split("/")[-1]).encode("ascii", "ignore").decode()
+            ut[g] = f"{g}-" + re.sub(r"[^a-z0-9]+", "-", a.lower()).strip("-")
+        else:
+            ut[g] = g
+    return ut
+
+
+GREN_MAPP = gren_mappar(las_projekt())
+
+
+class Slakt:
+    def __init__(self, rot: pathlib.Path = DATA):
+        self.personer: dict[str, dict] = {}
+        self.fil: dict[str, pathlib.Path] = {}
+        for f in sorted((rot / "personer").glob("*.yaml")):
+            p = las_yaml(f) or {}
+            p.setdefault("id", f.stem)
+            self.personer[p["id"]] = p
+            self.fil[p["id"]] = f
+        self.kallor = {k["id"]: k for k in (las_yaml(rot / "kallor.yaml") or [])}
+        self.fragor = las_yaml(rot / "fragor.yaml") or []
+        self.projekt = las_projekt(rot)
+        self._harled()
+
+    # ------------------------------------------------------------ härledning
+    def foraldrar(self, pid):
+        f = self.personer[pid].get("foraldrar") or {}
+        return [x for x in (f.get("far"), f.get("mor")) if x in self.personer]
+
+    def _harled(self):
+        P = self.personer
+        for p in P.values():
+            p["_barn"], p["_partner"] = [], []
+        for p in P.values():
+            par = self.foraldrar(p["id"])
+            for x in par:
+                P[x]["_barn"].append(p["id"])
+            if len(par) == 2:
+                a, b = par
+                if b not in P[a]["_partner"]:
+                    P[a]["_partner"].append(b)
+                    P[b]["_partner"].append(a)
+            for v in p.get("vigsel") or []:
+                m = v.get("med")
+                if m in P and m not in p["_partner"]:
+                    p["_partner"].append(m)
+                    P[m]["_partner"].append(p["id"])
+        prob = [p["id"] for p in P.values() if p.get("proband")]
+        self.proband = prob[0] if prob else None
+        self._relationer()
+
+    def _relationer(self):
+        """Väg från proband uppåt: lista av 'far'/'mor'. Ger relation, gren och generation."""
+        P = self.personer
+        for p in P.values():
+            p["_vag"] = None
+        if not self.proband:
+            return
+        P[self.proband]["_vag"] = []
+        ko = [self.proband]
+        while ko:
+            pid = ko.pop(0)
+            f = P[pid].get("foraldrar") or {}
+            for roll in ("far", "mor"):
+                x = f.get(roll)
+                if x in P and P[x]["_vag"] is None:
+                    P[x]["_vag"] = P[pid]["_vag"] + [roll]
+                    ko.append(x)
+        for p in P.values():
+            v = p["_vag"]
+            if v is not None:
+                p["_generation"] = len(v)
+                p["_relation"] = relationsnamn(v) if v else "Proband"
+                p["_gren"] = (v[0] + v[1]) if len(v) >= 2 else "stam"
+                p["_ana"] = True
+            else:
+                p["_ana"] = False
+        # syskon och andra icke-anor: relation via ett syskon som är ana
+        for p in P.values():
+            if p["_ana"]:
+                continue
+            par = set(self.foraldrar(p["id"]))
+            syskon = [q for q in P.values() if q["_ana"] and q["_vag"] and par
+                      and par & set(self.foraldrar(q["id"]))]
+            if syskon:
+                q = min(syskon, key=lambda q: q["_generation"])
+                ord_ = "bror" if p.get("kon") == "M" else "syster"
+                halv = "halv" if par != set(self.foraldrar(q["id"])) else ""
+                p["_relation"] = f"{q['_relation']}s {halv}{ord_}"
+                p["_gren"] = q["_gren"]
+                p["_generation"] = q["_generation"]
+            else:
+                p["_relation"] = "Släkting"
+                p["_gren"] = "övrigt"
+                p["_generation"] = None
+
+    # ------------------------------------------------------------ integritet
+    def ar_levande(self, p) -> bool:
+        if p.get("platshallare"):
+            return False
+        lev = p.get("levande", "okänt")
+        if lev is True:
+            return True
+        if lev is False:
+            return False
+        if p.get("dod") or p.get("begravd"):
+            return False
+        ar = artal((p.get("fodd") or {}).get("datum"))
+        if ar is None:
+            return True
+        return ar >= _dt.date.today().year - LEVANDE_GRANS_AR
+
+    # ------------------------------------------------------------ hjälp
+    def visningsnamn(self, p) -> str:
+        n = p["namn"]
+        if p.get("tilltal"):
+            n += f" ({p['tilltal']})"
+        if p.get("fodd_namn") and p["fodd_namn"] not in p["namn"]:
+            n += f", f. {p['fodd_namn']}"
+        return n
+
+    def fragor_for(self, pid):
+        return [f for f in self.fragor if pid in (f.get("personer") or []) and f.get("status") != "löst"]
+
+    def konfidens(self, p) -> str:
+        """Sämsta konfidens bland personens kärnuppgifter (för färgmarkering i trädet)."""
+        if p.get("platshallare"):
+            return "platshållare"
+        nivaer = []
+        for k in FAKTA:
+            if p.get(k, {}).get("konfidens"):
+                nivaer.append(p[k]["konfidens"])
+        if (p.get("foraldrar") or {}).get("konfidens"):
+            nivaer.append(p["foraldrar"]["konfidens"])
+        for n in ("osäker", "att verifiera", "bekräftad"):
+            if n in nivaer:
+                return n
+        return "okänd"
+
+
+# ---------------------------------------------------------------- relationsnamn
+PAR = {("far", "far"): "farfar", ("far", "mor"): "farmor", ("mor", "far"): "morfar", ("mor", "mor"): "mormor"}
+
+
+def relationsnamn(vag: list[str]) -> str:
+    delar = []
+    i = 0
+    while i < len(vag):
+        if i + 1 < len(vag):
+            delar.append(PAR[(vag[i], vag[i + 1])])
+            i += 2
+        else:
+            delar.append(vag[i])
+            i += 1
+    s = "s ".join(delar)
+    return s[0].upper() + s[1:]
+
+
+# ---------------------------------------------------------------- datum
+DATUM_RE = re.compile(r"^(ca |före |efter )?(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$")
+
+
+def artal(datum) -> int | None:
+    if datum is None:
+        return None
+    m = re.search(r"\d{4}", str(datum))
+    return int(m.group()) if m else None
+
+
+def giltigt_datum(datum) -> bool:
+    return bool(DATUM_RE.match(str(datum)))
+
+
+def visa_datum(datum) -> str:
+    """'1909-11-20' -> '20.11.1909', 'ca 1872' -> 'ca 1872'."""
+    if datum is None:
+        return ""
+    m = DATUM_RE.match(str(datum))
+    if not m:
+        return str(datum)
+    pre, y, mo, d = m.groups()
+    s = f"{int(d)}.{int(mo)}.{y}" if d else (f"{int(mo)}.{y}" if mo else y)
+    return (pre or "") + s
+
+
+def gedcom_datum(datum) -> str:
+    m = DATUM_RE.match(str(datum or ""))
+    if not m:
+        return ""
+    pre, y, mo, d = m.groups()
+    mon = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+    s = " ".join(x for x in [str(int(d)) if d else "", mon[int(mo) - 1] if mo else "", y] if x)
+    prefix = {"ca ": "ABT ", "före ": "BEF ", "efter ": "AFT "}.get(pre or "", "")
+    return prefix + s
+
+
+# ---------------------------------------------------------------- validering
+def validera(s: Slakt) -> tuple[list[str], list[str]]:
+    fel, varn = [], []
+    P = s.personer
+    if not s.proband:
+        fel.append("Ingen person har proband: true")
+    elif sum(1 for p in P.values() if p.get("proband")) > 1:
+        fel.append("Mer än en person har proband: true")
+    if not (DATA / "projekt.yaml").exists():
+        varn.append("data/projekt.yaml saknas – sajten får standardtitel och grennamn")
+    for g in s.projekt["grenar"]:
+        if g not in GRENAR:
+            fel.append(f"projekt.yaml: okänd gren '{g}' (använd {', '.join(GRENAR)})")
+    for pid, p in P.items():
+        if s.fil[pid].stem != pid:
+            fel.append(f"{pid}: filnamnet ({s.fil[pid].name}) matchar inte id")
+        if not re.fullmatch(r"[a-z0-9_]+", pid):
+            fel.append(f"{pid}: id får bara innehålla a-z, 0-9 och _")
+        if p.get("kon") not in ("M", "F"):
+            fel.append(f"{pid}: kon måste vara M eller F")
+        if not p.get("namn"):
+            fel.append(f"{pid}: saknar namn")
+        f = p.get("foraldrar") or {}
+        for roll, kon in (("far", "M"), ("mor", "F")):
+            x = f.get(roll)
+            if x and x not in P:
+                fel.append(f"{pid}: foraldrar.{roll} pekar på okänt id '{x}'")
+            elif x and P[x].get("kon") != kon:
+                fel.append(f"{pid}: foraldrar.{roll} ({x}) har fel kön")
+        if f and (f.get("far") or f.get("mor")) and not f.get("konfidens") \
+                and not any(P.get(x, {}).get("platshallare") for x in (f.get("far"), f.get("mor"))):
+            varn.append(f"{pid}: föräldralänken saknar konfidens")
+        fakta = [(k, p.get(k)) for k in FAKTA if p.get(k)]
+        for lista in LISTOR:
+            v_ = p.get(lista)
+            if v_ is not None and not isinstance(v_, list):
+                fel.append(f"{pid}.{lista}: ska vara en lista")
+                continue
+            fakta += [(f"{lista}[{i}]", v) for i, v in enumerate(v_ or [])]
+        for i, e in enumerate(p.get("ekonomi") or []):
+            if isinstance(e, dict):
+                for k in ("inkomst", "formogenhet"):
+                    if e.get(k) is not None and not isinstance(e[k], (int, float)):
+                        fel.append(f"{pid}.ekonomi[{i}].{k}: ska vara ett tal (kronor), t.ex. 5700")
+                if e.get("inkomst") is None and e.get("formogenhet") is None and not e.get("anm"):
+                    varn.append(f"{pid}.ekonomi[{i}]: varken inkomst, förmögenhet eller anm")
+        if f.get("far") or f.get("mor"):
+            fakta.append(("foraldrar", f))
+        for namn, fakt in fakta:
+            if not isinstance(fakt, dict):
+                fel.append(f"{pid}.{namn}: ska vara en mappning")
+                continue
+            tomma = [k for k, v in fakt.items() if v is None]
+            if tomma:
+                fel.append(f"{pid}.{namn}: fält utan värde ({', '.join(map(str, tomma))}) – troligen ett kommatecken "
+                           "i en {...}-rad; sätt citattecken runt värdet")
+            if fakt.get("datum") is not None and not giltigt_datum(fakt["datum"]):
+                fel.append(f"{pid}.{namn}: ogiltigt datum '{fakt['datum']}' (använd ÅÅÅÅ, ÅÅÅÅ-MM-DD, 'ca ÅÅÅÅ')")
+            if fakt.get("konfidens") and fakt["konfidens"] not in KONFIDENS:
+                fel.append(f"{pid}.{namn}: okänd konfidens '{fakt['konfidens']}'")
+            for k in fakt.get("kalla") or []:
+                if k not in s.kallor:
+                    fel.append(f"{pid}.{namn}: okänd källa '{k}'")
+            if fakt.get("konfidens") == "bekräftad":
+                typer = {s.kallor[k].get("typ") for k in fakt.get("kalla") or [] if k in s.kallor}
+                if not typer & {"primär", "register", "personlig"}:
+                    fel.append(f"{pid}.{namn}: 'bekräftad' kräver minst en primär-, register- eller personlig källa")
+                if typer == {"personlig"} and (p.get("_generation") or 0) > 2:
+                    fel.append(f"{pid}.{namn}: personlig kännedom räcker inte för 'bekräftad' bortom far-/morföräldrar")
+            if fakt.get("med") and fakt["med"] not in P:
+                fel.append(f"{pid}.{namn}: med pekar på okänt id '{fakt['med']}'")
+        for k in p.get("kallor") or []:
+            if k not in s.kallor:
+                fel.append(f"{pid}.kallor: okänd källa '{k}'")
+        # rimlighet: förälder minst 14 och högst 60 år äldre
+        fa = artal((p.get("fodd") or {}).get("datum"))
+        for x in s.foraldrar(pid):
+            xa = artal((P[x].get("fodd") or {}).get("datum"))
+            if fa and xa and not (14 <= fa - xa <= 60):
+                varn.append(f"{pid}: åldersskillnad mot förälder {x} är {fa - xa} år")
+        if p["_vag"] is None and p["_relation"] == "Släkting":
+            varn.append(f"{pid}: är inte kopplad till probanden")
+    # fritext hos personer som visas publikt får inte nämna levande personer
+    levande = [q for q in P.values() if s.ar_levande(q)]
+    for pid, p in P.items():
+        if s.ar_levande(p):
+            continue
+        texter = [p.get("anteckning") or ""] + [str((p.get(k) or {}).get("anm", "")) for k in FAKTA]
+        texter += [str((p.get("foraldrar") or {}).get("anm", ""))]
+        texter += [str(v.get("anm", "")) for lista in LISTOR for v in p.get(lista) or []]
+        text = " ".join(texter)
+        for q in levande:
+            ord_ = q["namn"].split()
+            namn = {q["namn"], q.get("tilltal"), f"{ord_[0]} {ord_[-1]}"}
+            if len(ord_) >= 3:
+                namn.add(" ".join(ord_[:2]))
+            if any(n and re.search(rf"\b{re.escape(n)}\b", text) for n in namn):
+                varn.append(f"{pid}: fritexten nämner {q['id']}, som räknas som levande (syns i publik version)")
+    ids_fr = set()
+    for q in s.fragor:
+        if q.get("id") in ids_fr:
+            fel.append(f"fråga {q.get('id')}: dubblett-id")
+        ids_fr.add(q.get("id"))
+        for x in q.get("personer") or []:
+            if x not in P:
+                fel.append(f"fråga {q.get('id')}: okänd person '{x}'")
+        for x in q.get("nasta_steg") or []:
+            if not isinstance(x, str):
+                fel.append(f"fråga {q.get('id')}: nasta_steg ska vara text – sätt citattecken runt raden {x}")
+        if q.get("status") not in ("öppen", "pågår", "löst", "vilande"):
+            fel.append(f"fråga {q.get('id')}: ogiltig status")
+    anvanda = set()
+    for p in P.values():
+        for k in FAKTA:
+            anvanda |= set((p.get(k) or {}).get("kalla") or [])
+        for lista in LISTOR:
+            for v in p.get(lista) or []:
+                anvanda |= set(v.get("kalla") or [])
+        anvanda |= set((p.get("foraldrar") or {}).get("kalla") or [])
+        anvanda |= set(p.get("kallor") or [])
+    for q in s.fragor:
+        for pr in q.get("provat") or []:
+            kk = pr.get("kalla") or []
+            if isinstance(kk, str):
+                fel.append(f"fråga {q.get('id')}: provat.kalla ska vara en lista, t.ex. [{kk}]")
+                kk = [kk]
+            for k in kk:
+                anvanda.add(k)
+                if k not in s.kallor:
+                    fel.append(f"fråga {q.get('id')}: okänd källa '{k}'")
+    for k in s.kallor:
+        if k not in anvanda:
+            varn.append(f"källa {k}: används inte av någon person")
+    for g, mapp in GREN_MAPP.items():
+        for fil in ("CLAUDE.md", "LAGE.md", "logg.md"):
+            if not (ROT / "grenar" / mapp / fil).exists():
+                varn.append(f"grenar/{mapp}/{fil} saknas ({g}s gren)")
+    return fel, varn
