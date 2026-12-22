@@ -31,7 +31,7 @@ tilltal: Kalle                     # valfritt
 fodd_namn: Nilsson                # flicknamn, valfritt
 andra_namn: [Carl Johan (stavning i SvB 1950)]
 levande: false                    # true | false | okänt  (okänt + född < 100 år sedan = levande)
-platshallare: true                # bara för okänd person som är en forskningsfråga
+platshallare: true                # okänd person, eller far där bara förnamnet är känt (patronymikon)
 proband: true                     # exakt en person
 foraldrar:
   far: johan

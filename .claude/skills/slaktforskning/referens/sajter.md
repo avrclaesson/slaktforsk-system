@@ -21,8 +21,9 @@ användaren klarar kontrollen i det synliga fönstret. Försök aldrig kringgå 
 | forum.rotter.se | Anbytarforum | Nej för läsning | Bästa stället att efterlysa en person eller ett gårdsnamn |
 | ortnamnsregistret.isof.se | Ortnamn | Nej | Kontrollera gårds- och bynamn per socken |
 | digitaltmuseum.se, samlingar.vbm.se | Foton | Nej | Namngivna personfoton; kontrollera licens innan de läggs i `bilder/` |
-| tidningar.kb.se | Svenska dagstidningar: dödsnotiser, kungörelser, rättsmål | Nej till ca 1906, nyare på bibliotek | Fungerar i molnet via `https://data.kb.se/search?searchGranularity=part&q=ORD` med `Accept: application/json`; sidbild via `imageServiceId` + `/full/2480,/0/default.jpg` |
+| tidningar.kb.se | Svenska dagstidningar, men även fria böcker (släktböcker, matriklar, elevlistor): dödsnotiser, kungörelser, rättsmål | Nej till ca 1906, nyare på bibliotek | Fungerar i molnet via `https://data.kb.se/search?searchGranularity=part&q=ORD` med `Accept: application/json`; sidbild via `imageServiceId` + `/full/2480,/0/default.jpg` |
 | stockholmskallan.stockholm.se | Stockholms adresskalender 1882–1926: yrke och adress | Nej | PDF med maskinläst text per namnintervall. Filerna ligger på sklivedata.blob.core.windows.net. Följ telefonnumret mellan åren |
+| runeberg.org/hernosandh/ | Hernösands stifts herdaminne (Bygdén): präster i hela Norrland, med föräldrar, hustrur, barn och barnens makar | Nej | Sidfilens nummer är tryckt sidnummer + 2. Andra stift har egna herdaminnen; sök stiftets namn + "herdaminne" |
 | runeberg.org | Vem är Vem, matriklar, Sveriges statskalender | Nej | Hela texten: `https://runeberg.org/download.pl?mode=ocrtext&work=VERK` (UTF-8). Felläsningar förekommer |
 | digital.ub.umu.se | Sveriges taxeringskalender 1912 och 1919: inkomst | Nej | Stänger anslutningen från molnet; öppna i vanlig webbläsare |
 | hiski.genealogia.fi | Finska kyrkboksutdrag (HisKi) | Nej | Ylitornio/Alatornio för Tornedalen före 1809 |
@@ -32,5 +33,9 @@ användaren klarar kontrollen i det synliga fönstret. Försök aldrig kringgå 
 Står i `data/projekt.yaml` under `sarskilda_kallor`. De är `att verifiera` tills de är belagda.
 
 ## När en sajt inte går att nå
+- Sök samma verk på annat håll först: en avskrift på en privat sajt finns ofta i original på Runeberg eller KB.
+- WebSearch kan återge innehållet i en sida som inte går att öppna. Använd det som ledtråd och läs sedan originalet.
+- Certifikatfel: stäng aldrig av kontrollen. Använd en annan källa.
+
 CAPTCHA, ALTCHA, robots-spärr eller premiumlås: kringgå inte. Be användaren öppna posten och
 skicka en skärmdump på **hela** posten (inklusive Samma hushåll och källraden). Det är ofta snabbast.

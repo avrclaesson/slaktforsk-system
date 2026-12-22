@@ -22,6 +22,13 @@ inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräknin
 ## Namn
 - **Patronymikon:** Nilsson/Nilsdotter = barn till Nils. Ger förälderns förnamn. Finska motsvarigheter:
   `-poika` (son) och `-tytär` (dotter), t.ex. Gustavinpoika = Gustavs son, Matintytär = Matts dotter.
+  **För in fadern** med bara förnamnet när det är det enda kända: `platshallare: true`, länken `osäker`, källa
+  `patronymikon` (typ `ledtråd`). Det visar vad man söker: en Olof i socknen, 20–50 år äldre än barnet.
+  - Fungerar bäst före ca 1860. Därefter blir -son ofta ett ärvt efternamn (en Johansson kan ha en far Karl).
+    -dotter är säkrare längre fram i tiden, eftersom formen nästan bara användes om verkliga döttrar.
+  - Upprepade förnamn är en ledtråd bakåt: äldste sonen fick ofta farfaderns namn, och Per Olsson är då troligen
+    far till en Olof Persson. Det räcker inte som belägg.
+  - Faderns namn kan vara en styvfars eller, för barn utom äktenskap, morfaderns.
 - **Barn födda utom äktenskap** får moderns efternamn om inte fadern erkänner faderskapet;
   erkännandet antecknas i födelseboken. Ett barn som bär ett annat efternamn än den ogifta modern
   har ofta en erkänd far med det namnet.
@@ -31,6 +38,9 @@ inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräknin
 - **Ovanliga efternamn är sökingångar, men inte bevis.** Koppla inte ihop släkter på namnet ensamt.
 - **Tornedalen:** gårdsnamn fungerade som efternamn och kunde byta när man flyttade eller gifte in
   sig på en gård (t.ex. Niemi → Niemi-Kangas). "e." betyder "eller" (alias).
+
+- **Latinska släktnamn** på -ius, -ander, -enius (kvinnor: -ia, t.ex. Fabricia) tyder på en prästsläkt. Sök då
+  i stiftets **herdaminne** innan du går till kyrkböckerna; det kan ge flera generationer på en gång.
 
 ## Orter och församlingar
 - **Sjukhusfödslar** skrevs i moderns **hemförsamling**, inte där lasarettet låg.
@@ -69,6 +79,19 @@ inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräknin
 
 Inkomsten i FR 1930 är taxerad årsinkomst i kronor; förmögenhet likaså. Jämför gärna med
 genomsnittet då (en industriarbetare tjänade ca 2 000–3 000 kr/år 1930).
+
+| Herdaminne (tryckt, per stift) | tjänsteorter | prästens hela bana | – | studieår | föräldrar, hustrur, barn, barnens makar, anekdoter |
+| Dagstidningar (fria till ca 1906) | by, socken | titel | konkurser, auktioner | – | dödsnotiser, rättsmål |
+| Adresskalender | gata, per år | ja | – | – | telefonnumret knyter ihop åren |
+| Domböcker, hovrätt | by | ofta | tvister om jord och skuld | – | personens egna ord och konflikter |
+
+## Bortom namn och årtal
+När stommen är klar: sök det som gör personen levande.
+1. **Sök även de ingifta.** Hustruns släkt är ofta bättre dokumenterad än mannens.
+2. **Sök grannar och medparter.** De som nämns tillsammans i en notis eller dom är ofta släkt.
+3. **Sök platsen och tiden:** krig, nödår, häxprocesser, järnväg, bruk. Fråga vad personen måste ha upplevt.
+4. **Släktträd på nätet är en karta till källan,** inte en källa. Hitta verket de bygger på och läs det.
+5. Skriv anekdoter i `anteckning` med källa. Skilj på vad källan säger och vad den säger att andra "lär" ha sagt.
 
 ## Yrken och gissningar
 Ange yrke först när titelkolumnen i en post visar det. Annars "troligen" och `att verifiera`.
