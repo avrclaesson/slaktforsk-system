@@ -21,6 +21,10 @@ användaren klarar kontrollen i det synliga fönstret. Försök aldrig kringgå 
 | forum.rotter.se | Anbytarforum | Nej för läsning | Bästa stället att efterlysa en person eller ett gårdsnamn |
 | ortnamnsregistret.isof.se | Ortnamn | Nej | Kontrollera gårds- och bynamn per socken |
 | digitaltmuseum.se, samlingar.vbm.se | Foton | Nej | Namngivna personfoton; kontrollera licens innan de läggs i `bilder/` |
+| tidningar.kb.se | Svenska dagstidningar: dödsnotiser, kungörelser, rättsmål | Nej till ca 1906, nyare på bibliotek | Fungerar i molnet via `https://data.kb.se/search?searchGranularity=part&q=ORD` med `Accept: application/json`; sidbild via `imageServiceId` + `/full/2480,/0/default.jpg` |
+| stockholmskallan.stockholm.se | Stockholms adresskalender 1882–1926: yrke och adress | Nej | PDF med maskinläst text per namnintervall. Filerna ligger på sklivedata.blob.core.windows.net. Följ telefonnumret mellan åren |
+| runeberg.org | Vem är Vem, matriklar, Sveriges statskalender | Nej | Hela texten: `https://runeberg.org/download.pl?mode=ocrtext&work=VERK` (UTF-8). Felläsningar förekommer |
+| digital.ub.umu.se | Sveriges taxeringskalender 1912 och 1919: inkomst | Nej | Stänger anslutningen från molnet; öppna i vanlig webbläsare |
 | hiski.genealogia.fi | Finska kyrkboksutdrag (HisKi) | Nej | Ylitornio/Alatornio för Tornedalen före 1809 |
 | digi.narc.fi / astia.narc.fi | Finska Riksarkivets digitaliserade kyrkböcker | Delvis | Komplement till HisKi |
 
