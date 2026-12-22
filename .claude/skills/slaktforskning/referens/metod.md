@@ -91,7 +91,11 @@ När stommen är klar: sök det som gör personen levande.
 2. **Sök grannar och medparter.** De som nämns tillsammans i en notis eller dom är ofta släkt.
 3. **Sök platsen och tiden:** krig, nödår, häxprocesser, järnväg, bruk. Fråga vad personen måste ha upplevt.
 4. **Släktträd på nätet är en karta till källan,** inte en källa. Hitta verket de bygger på och läs det.
-5. Skriv anekdoter i `anteckning` med källa. Skilj på vad källan säger och vad den säger att andra "lär" ha sagt.
+5. **Sägner och minnesstenar är inte belägg.** Sök när berättelsen trycktes första gången, och kontrollera i rullor,
+   domböcker och rapporter om personen kan ha varit där. Skriv in både sägnen och vad arkiven visar.
+6. **Militära titlar:** en grad kan ha getts vid avskedet för pensionens skull. Skilj på tjänst och titel; pensioner
+   finns i Krigsmanshusets gratialistrullor, banan i generalmönsterrullorna (Krigsarkivet).
+7. Skriv anekdoter i `anteckning` med källa. Skilj på vad källan säger och vad den säger att andra "lär" ha sagt.
 
 ## Yrken och gissningar
 Ange yrke först när titelkolumnen i en post visar det. Annars "troligen" och `att verifiera`.
