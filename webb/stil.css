@@ -100,6 +100,7 @@ td.tal-kol { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .trad-verktyg { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin: .5rem 0 .8rem; }
 .trad-verktyg label { font-weight: 600; }
 .trad-verktyg select, .trad-verktyg input { font: inherit; padding: .35rem .5rem; border-radius: 8px; border: 1px solid var(--linje); background: var(--yta); color: var(--text); }
+.trad-verktyg select { max-inline-size: 100%; }
 .forklaring { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; padding: 0; list-style: none; font-size: .9rem; }
 .trad-yta { position: relative; }
 #FamilyChart { inline-size: 100%; block-size: 76dvh; border-radius: 14px; border: 1px solid var(--linje); background: light-dark(#eceae3, #101216); color: var(--text); }
@@ -157,3 +158,5 @@ td.tal-kol { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .infopanel ul.liv li { padding: .2rem 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); font-size: .92em; }
 .infopanel .liv-ar { font-variant-numeric: tabular-nums; font-weight: 600; margin-right: .25rem; }
 .infopanel .liv-typ { opacity: .75; }
+/* Släktlinjerna: biblioteket ritar dem vita, vilket inte syns i ljust läge. */
+#FamilyChart .link { stroke: var(--dov); }
