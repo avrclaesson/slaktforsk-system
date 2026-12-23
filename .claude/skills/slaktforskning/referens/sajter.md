@@ -41,3 +41,7 @@ Står i `data/projekt.yaml` under `sarskilda_kallor`. De är `att verifiera` til
 
 CAPTCHA, ALTCHA, robots-spärr eller premiumlås: kringgå inte. Be användaren öppna posten och
 skicka en skärmdump på **hela** posten (inklusive Samma hushåll och källraden). Det är ofta snabbast.
+
+## tornedalians.com (EMUS) – emigranter från Tornedalen
+`https://www.tornedalians.com/alla/Emigrants2.pdf` (572 sidor, fungerar med curl + `pdftotext -layout`). Namn, födelseår, utvandringsår,
+församling, destination och yrke. Sök alla stavningar av gårdsnamnet. Inte fullständig: saknad träff bevisar inget.
