@@ -45,3 +45,8 @@ skicka en skärmdump på **hela** posten (inklusive Samma hushåll och källrade
 ## tornedalians.com (EMUS) – emigranter från Tornedalen
 `https://www.tornedalians.com/alla/Emigrants2.pdf` (572 sidor, fungerar med curl + `pdftotext -layout`). Namn, födelseår, utvandringsår,
 församling, destination och yrke. Sök alla stavningar av gårdsnamnet. Inte fullständig: saknad träff bevisar inget.
+
+## jenson.se – ansedlar för övre Tornedalen och Turtola
+Jens Lindströms utredning, en sida per person med dop, död, dödsorsak och anor. Hitta rätt via ortsregistret: `4-<n>.htm` (en sida per
+bokstav). Fungerar med curl. Få källor är utskrivna, så `att verifiera`. Jämför födelsedagar med andra utredningar: samma dag på två håll
+kan avslöja gemensamma anor.
