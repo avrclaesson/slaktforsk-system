@@ -80,6 +80,7 @@ inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräknin
 **Hittar du inte någon i folkräkningen?** Sök maken, fadern eller ett syskon i stället och läs hushållet. Där står personen
 även om namnet är felstavat. Gifta kvinnor kan stå under sitt flicknamn, barn ofta utan efternamn. Tilltalsnamnet kan
 vara stavat annorlunda än i släkten. Sök på födelseår + län med tomt efternamn, och kortade namn med `*`.
+Läs fältet Övrigt: "d. till nr 123" (eller s. till) pekar på föräldrarnas hushåll. Numren står i originalbildens vänsterkant.
 
 Inkomsten i FR 1930 är taxerad årsinkomst i kronor; förmögenhet likaså. Jämför gärna med
 genomsnittet då (en industriarbetare tjänade ca 2 000–3 000 kr/år 1930).
