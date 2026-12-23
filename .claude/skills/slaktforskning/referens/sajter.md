@@ -55,3 +55,12 @@ kan avslöja gemensamma anor.
 - OpenStreetMaps ortsökning: `https://nominatim.openstreetmap.org/search?q=<ort>, <kommun>&format=json&limit=3`.
   Högst en fråga per sekund, neutral User-Agent, bara ortnamn (aldrig personuppgifter). Kontrollera län och land i svaret:
   bynamn finns ofta på flera håll. För socknar, sök "<socken> kyrka". Fungerar även för finska byar.
+
+## Utvandrare till Amerika (hela Sverige)
+- **Emihamn**: polisens utvandrarlistor från Göteborg, Malmö, Stockholm m.fl. hamnar 1869–1951. Ligger hos Ancestry (konto; fråga
+  biblioteket om de har Ancestry). Ger hemort, ålder, resmål och datum. **Emibas** bygger på församlingarnas utflyttningslängder.
+- **Ellis Island**: `https://www.statueofliberty.org`, "Passenger Search", ankomster till New York 1820–1957. Gratis, kräver konto.
+  Samma listor finns hos FamilySearch. Pröva flera stavningar (Klasson, Claesson, Clason; Gust, Gustaf).
+- **Återvändare** syns snabbast i folkräkningarna: barn med födelseort i Amerika och inflyttningsår därifrån (tydligast 1930).
+- Rootsweb-sidan `~gwgustaf/emig_ut` (utflyttningslängder där Jönköpings, Kalmar och Östergötlands län möts) svarar 403 på
+  automatisk hämtning. Användaren kan öppna den i sin webbläsare.
