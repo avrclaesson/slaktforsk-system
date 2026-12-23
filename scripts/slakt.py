@@ -34,7 +34,7 @@ GRENAR = ("farfar", "farmor", "morfar", "mormor")
 FAKTA = ("fodd", "dod", "begravd")
 # Listor av daterade uppgifter. bostad/yrke/ekonomi/utbildning bildar personens livshistoria.
 LISTOR = ("vigsel", "bostad", "yrke", "ekonomi", "utbildning")
-PRECISION = ("exakt", "by", "ort", "socken")  # hur noga en plats i platser.yaml är utpekad
+PRECISION = ("exakt", "by", "ort", "socken", "osäker")  # hur noga en plats i platser.yaml är utpekad
 LEVANDE_GRANS_AR = 100  # okänd status + född inom så många år => behandla som levande
 GREN_BAS = {"stam": "Proband och föräldrar", "farfar": "Farfars gren", "farmor": "Farmors gren",
             "morfar": "Morfars gren", "mormor": "Mormors gren", "övrigt": "Övriga"}
@@ -94,6 +94,7 @@ class Slakt:
         self.fragor = las_yaml(rot / "fragor.yaml") or []
         self.projekt = las_projekt(rot)
         self.platser = las_yaml(rot / "platser.yaml") if (rot / "platser.yaml").exists() else None
+        self.handelser = (las_yaml(rot / "handelser.yaml") if (rot / "handelser.yaml").exists() else None) or []
         self._platsindex = {}
         for x in self.platser or []:
             for n in [x.get("namn")] + (x.get("alias") or []):
@@ -427,6 +428,22 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
                        for _, _, texter in ortsuppgifter(p) if not s.hitta_plats(*texter)[0]})
         if utan:
             varn.append(f"platser.yaml: {len(utan)} orter saknar plats på kartan: " + "; ".join(utan))
+    # nyckelhändelser till kartans film
+    plats_id = {x.get("id") for x in s.platser or []}
+    for i, h in enumerate(s.handelser):
+        var = f"handelser.yaml: händelse {i + 1} ({h.get('titel', 'utan titel')})"
+        if not h.get("titel") or not h.get("text"):
+            fel.append(f"{var} saknar titel eller text")
+        if not giltigt_datum(h.get("datum")):
+            fel.append(f"{var} har ogiltigt datum '{h.get('datum')}'")
+        if h.get("konfidens") not in KONFIDENS:
+            fel.append(f"{var} har okänd konfidens '{h.get('konfidens')}'")
+        if not h.get("kalla"):
+            fel.append(f"{var} saknar källa")
+        for namn, kanda in (("kalla", s.kallor), ("personer", P), ("platser", plats_id)):
+            for x in h.get(namn) or []:
+                if x not in kanda:
+                    fel.append(f"{var}: okänt id '{x}' i {namn}")
     ids_fr = set()
     for q in s.fragor:
         if q.get("id") in ids_fr:
@@ -440,7 +457,7 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
                 fel.append(f"fråga {q.get('id')}: nasta_steg ska vara text – sätt citattecken runt raden {x}")
         if q.get("status") not in ("öppen", "pågår", "löst", "vilande"):
             fel.append(f"fråga {q.get('id')}: ogiltig status")
-    anvanda = set()
+    anvanda = {k for h in s.handelser for k in h.get("kalla") or []}
     for p in P.values():
         for k in FAKTA:
             anvanda |= set((p.get(k) or {}).get("kalla") or [])

@@ -272,6 +272,12 @@ class Bygg:
                     andrat = True
         return ar
 
+    @staticmethod
+    def fore(datum):
+        """Årtal för tidslinjen. "före 1904" räknas som 1903, så att uppgiften ligger före ett belagt 1904."""
+        a = artal(datum)
+        return a - 1 if a and str(datum).startswith("före") else a
+
     def kart_json(self):
         """Platser, händelser och flyttar mellan generationer. Dolda personer tas inte med alls."""
         typ_namn = {"fodd": "Född", "dod": "Död", "begravd": "Begravd", "vigsel": "Vigsel", "bostad": "Bosatt",
@@ -285,7 +291,7 @@ class Bygg:
             for typ, f, texter in ortsuppgifter(p):
                 plats, exakt = self.s.hitta_plats(*texter)
                 if plats:
-                    egna.append({"p": pid, "plats": plats, "typ": typ_namn[typ], "ar": artal(f.get("datum")),
+                    egna.append({"p": pid, "plats": plats, "typ": typ_namn[typ], "ar": self.fore(f.get("datum")),
                                  "datum": visa_datum(f.get("datum")), "ort": next(t for t in texter if t),
                                  "konf": f.get("konfidens", ""), "exakt": exakt})
             # personens allmänna ort tillför inget om samma plats redan har en egen uppgift
@@ -309,13 +315,19 @@ class Bygg:
                     flyttar.append({"fran": hem[x], "till": hem[pid], "p": pid, "foralder": x,
                                     "gren": self.P[x]["_gren"], "ar": ar.get(pid, (None,))[0],
                                     "konf": (self.P[pid].get("foraldrar") or {}).get("konfidens", "")})
-        anvanda = {h["plats"] for h in handelser}
-        platser = [{k: x[k] for k in ("id", "namn", "lat", "lon", "precision")} for x in self.s.platser or []
+        film = [{"ar": artal(h["datum"]), "datum": visa_datum(h["datum"]), "titel": h["titel"], "text": h["text"].strip(),
+                 "platser": h.get("platser") or [], "personer": [x for x in h.get("personer") or [] if x in personer],
+                 "gren": next((self.P[x]["_gren"] for x in h.get("personer") or []), "stam"), "konf": h["konfidens"]}
+                for h in sorted(self.s.handelser, key=lambda h: (artal(h["datum"]), str(h["datum"])))
+                if not self.dold & set(h.get("personer") or [])]
+        anvanda = {h["plats"] for h in handelser} | {x for h in film for x in h["platser"]}
+        platser = [{k: x[k] for k in ("id", "namn", "lat", "lon", "precision", "anm") if k in x} for x in self.s.platser or []
                    if x["id"] in anvanda]
         kort = {g: g.capitalize() + (f" · {PROJEKT['grenar'][g]}" if PROJEKT["grenar"].get(g) else "") for g in GRENAR}
         grenar = [{"id": g, "kort": kort.get(g, "Närmast" if g == "stam" else "Övriga")} for g in ("stam",) + GRENAR + ("övrigt",)
                   if any(q["gren"] == g for q in personer.values())]
-        return {"platser": platser, "personer": personer, "handelser": handelser, "flyttar": flyttar, "grenar": grenar}
+        return {"platser": platser, "personer": personer, "handelser": handelser, "flyttar": flyttar, "grenar": grenar,
+                "film": film}
 
     def kartsida(self):
         if not self.s.platser:
@@ -331,10 +343,6 @@ class Bygg:
   <fieldset class="k-grenar"><legend>Grenar</legend><div id="k-grenar"></div></fieldset>
   <label class="k-val"><input type="checkbox" id="k-flyttar" checked> Flyttar mellan generationer</label>
 </div>
-<div class="k-tid" id="k-tid" hidden>
-  <label for="k-ar">År</label> <output id="k-ar-text" for="k-ar"></output>
-  <input type="range" id="k-ar" step="1">
-</div>
 <div class="k-yta">
   <svg id="karta" role="group" aria-label="Karta över släktens platser"></svg>
   <div class="k-zoom">
@@ -342,18 +350,28 @@ class Bygg:
     <button type="button" id="k-ut" aria-label="Zooma ut">−</button>
     <button type="button" id="k-hem">Visa allt</button>
   </div>
+  <div class="k-text" id="k-text" hidden></div>
   <aside id="info" class="infopanel k-panel" hidden aria-labelledby="info-rubrik">
     <button class="stang" type="button" aria-label="Stäng">&times;</button>
     <div id="info-innehall"></div>
   </aside>
 </div>
+<div class="k-film">
+  <button type="button" id="k-spela">Spela filmen</button>
+  <button type="button" id="k-fart" aria-label="Hastighet: normal">1×</button>
+  <output id="k-ar-text" for="k-ar"></output>
+  <button type="button" id="k-bak" aria-label="Föregående händelse">‹</button>
+  <input type="range" id="k-ar" step="1" aria-label="År">
+  <button type="button" id="k-fram" aria-label="Nästa händelse">›</button>
+</div>
 <p class="k-status" id="k-status" aria-live="polite"></p>
 <ul class="forklaring k-forkl" aria-label="Förklaring">
   <li><svg width="22" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6"/></svg>Större cirkel = fler personer</li>
-  <li><svg width="22" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" class="oskarp"/></svg>Bara socknen är känd</li>
+  <li><svg width="22" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" class="oskarp"/></svg>Ungefärligt läge</li>
   <li><svg width="30" height="16" aria-hidden="true"><path d="M2 8H28"/></svg>Bekräftad släktlänk</li>
   <li><svg width="30" height="16" aria-hidden="true"><path d="M2 8H28" stroke-dasharray="4 4"/></svg>Ej bekräftad</li>
 </ul>
+<section id="k-handelser" hidden><h2>Händelser i filmen</h2><ol class="k-hlista" id="k-hlista"></ol></section>
 <h2>Alla platser</h2>
 <ul class="k-lista" id="k-lista"></ul>
 <p class="dov">Linjerna går från förälderns hemort till barnets. Koordinaterna är ungefärliga och visar orten,

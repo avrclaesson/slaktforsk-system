@@ -20,7 +20,7 @@ post i `research/logg.md`.
 - `data/projekt.yaml` – uppdragets titel, beskrivning, grennamn och särskilda källor.
 - `data/personer/<id>.yaml` – en fil per person. **Enda sanningskällan.** Relation, gren och
   generation räknas ut automatiskt från `foraldrar`; skriv dem inte för hand.
-- `data/platser.yaml` – orternas koordinater för kartan.
+- `data/platser.yaml` – orternas koordinater för kartan. `data/handelser.yaml` – händelser i kartans film.
 - `data/kallor.yaml` – källregister. `data/fragor.yaml` – öppna frågor, nästa steg och döda spår.
 - `grenar/<gren>/` – **en mapp per gren, en agent per mapp** (se nedan). `research/logg.md` – gemensam
   logg för pass som rör hela trädet eller flera grenar.

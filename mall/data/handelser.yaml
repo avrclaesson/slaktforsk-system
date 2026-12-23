@@ -1,0 +1,10 @@
+# Nyckelhändelser som visas i kartans film, i valfri ordning. Bara sådant som har stöd i data/ – ta med källan.
+# platser: id ur platser.yaml; flera platser ritas som en resa i den ordningen.
+#
+# - datum: '1850'
+#   titel: Flytten till Exempelby
+#   text: En eller två meningar som går att läsa på några sekunder.
+#   platser: [exempelby]
+#   personer: [proband]
+#   kalla: [familjeuppgift]
+#   konfidens: att verifiera

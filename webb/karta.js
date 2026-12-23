@@ -22,12 +22,12 @@
   lager("k-sjo", ytor(G.sjoar));
   lager("k-alv", G.alvar.map(l => bana(l, "")).join(""));
   lager("k-grans", G.granser.map(l => bana(l, "")).join(""));
-  const linjer = svg.append("g"), landnamn = svg.append("g"), prickar = svg.append("g"), namn = svg.append("g");
+  const linjer = svg.append("g"), landnamn = svg.append("g"), resa = svg.append("g"), prickar = svg.append("g"), namn = svg.append("g");
   const LAND = [["Sverige", 62.6, 15.2], ["Finland", 63.3, 26.6], ["Norge", 61.2, 9], ["Ryssland", 64.5, 35], ["USA", 40, -100]];
 
   // ---------------------------------------------------------------- urval
   const av = new Set();
-  let lage = "alla", ar = 0, t = d3.zoomIdentity, W = 0, H = 0, vald = null, fokusTillbaka = null;
+  let lage = "alla", ar = 0, t = d3.zoomIdentity, W = 0, H = 0, vald = null, fokusTillbaka = null, spelar = false, scen = null;
   const ihop = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* Vilka händelser syns nu? Ett visst år: var och en som levde då, på sin senast kända plats. */
@@ -59,7 +59,7 @@
       g.p = new Set(g.h.map(x => x.p));
       g.r = Math.min(26, 5 + 2.6 * Math.sqrt(g.p.size));
       g.namn = g.platser[0].namn + (g.platser.length > 1 ? ` +${g.platser.length - 1}` : "");
-      g.oskarp = g.platser.every(p => p.precision === "socken");
+      g.oskarp = g.platser.every(p => p.precision === "socken" || p.precision === "osäker");
     }
     return ut;
   }
@@ -131,6 +131,7 @@
     landnamn.selectAll("text").data(LAND).join("text").attr("class", "k-landnamn")
       .attr("x", d => t.applyX(px(d[2]))).attr("y", d => t.applyY(py(d[1]))).text(d => d[0]);
 
+    ritaResa();
     const pers = new Set(h.map(x => x.p)).size, pl = new Set(h.map(x => x.plats)).size;
     $("k-status").textContent = !pers ? "Inga platser i det här urvalet."
       : (lage === "alla" ? "" : `År ${ar}: `) + `${antal(pers, "person", "personer")} på ${antal(pl, "plats", "platser")}.`;
@@ -143,7 +144,7 @@
     $("k-lista").innerHTML = per.map(([id, n]) =>
       `<li><button type="button" data-plats="${esc(id)}">${esc(PL[id].namn)} <span>${n}</span></button></li>`).join("");
   }
-  const uppdatera = () => { lista(rita()); if (vald) panel([...vald], false); };
+  const uppdatera = () => { const h = rita(); if (!spelar) lista(h); if (vald) panel([...vald], false); };
 
   // ---------------------------------------------------------------- panelen
   function panel(ids, fokus) {
@@ -165,18 +166,22 @@
     $("info-innehall").innerHTML = `<h2 id="info-rubrik" tabindex="-1">${esc(ids.length > 1 ? `${ids.length} platser` : PL[ids[0]].namn)}</h2>
       ${ids.length > 1 ? `<p><button type="button" class="k-knapp" id="k-narmare">Zooma in här</button></p>` : ""}
       ${ids.length === 1 && PL[ids[0]].precision === "socken" ? `<p class="dov">Socken: punkten visar ungefär var den ligger.</p>` : ""}
+      ${ids.length === 1 && PL[ids[0]].anm ? `<p class="dov">${esc(PL[ids[0]].anm)}</p>` : ""}
       ${plats || `<p class="dov">Ingen här i det här urvalet.</p>`}`;
     $("k-narmare")?.addEventListener("click", () => { stang(); passa(ids.map(i => PL[i]), 1e6); });
+    $("k-text").hidden = true;
     $("info").hidden = false;
     if (fokus) $("info-rubrik").focus({ preventScroll: true });
   }
-  function visa(g, el) { fokusTillbaka = el; panel(g.platser.map(p => p.id), true); $("info").scrollTop = 0; rita(); }
-  function stang() { $("info").hidden = true; vald = null; rita(); fokusTillbaka?.focus?.({ preventScroll: true }); }
+  function visa(g, el) { paus(); fokusTillbaka = el; panel(g.platser.map(p => p.id), true); $("info").scrollTop = 0; rita(); }
+  function stang() { $("info").hidden = true; $("k-text").hidden = !scen; vald = null; rita(); fokusTillbaka?.focus?.({ preventScroll: true }); }
   $("info").querySelector(".stang").addEventListener("click", stang);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("info").hidden) stang(); });
   $("k-lista").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
+    paus();
+    visaText(null);
     passa([PL[b.dataset.plats]], Math.max(30, Math.min(t.k, 200)), 600, true);
     fokusTillbaka = b;
     panel([b.dataset.plats], true);
@@ -184,15 +189,16 @@
   });
 
   // ---------------------------------------------------------------- zoom
-  const zoom = d3.zoom().scaleExtent([.3, 4000]).on("zoom", e => { t = e.transform; rita(); });
+  const zoom = d3.zoom().scaleExtent([.3, 4000]).on("zoom", e => { t = e.transform; rita(); })
+    .on("start", e => { if (e.sourceEvent) paus(); });
   svg.call(zoom).on("dblclick.zoom", null);
   const mjukt = ms => ihop ? svg.transition().duration(ms) : svg;
-  function passa(pl, max, ms = 600, hogt = false) {
+  function passa(pl, max, ms = 600, hogt = false, botten = 0) {
     const [x0, x1] = d3.extent(pl, p => p.x), [y0, y1] = d3.extent(pl, p => p.y);
-    const kant = Math.min(60, W / 7), topp = 70; // knapparna ligger överst
-    const k = Math.min(max, (W - 2 * kant) / Math.max(x1 - x0, 1e-4), (H - kant - topp) / Math.max(y1 - y0, 1e-4), 3000);
+    const kant = Math.min(60, W / 7), topp = 70, fri = H - Math.max(kant, botten) - topp; // knapparna ligger överst
+    const k = Math.min(max, (W - 2 * kant) / Math.max(x1 - x0, 1e-4), fri / Math.max(y1 - y0, 1e-4), 3000);
     // på smal skärm täcker panelen kartans nederdel, så en öppnad plats läggs högt upp
-    const mitt = hogt && W < 640 ? H * .25 : topp + (H - kant - topp) / 2;
+    const mitt = hogt && W < 640 ? H * .25 : topp + fri / 2;
     const m = d3.zoomIdentity.translate(W / 2, mitt).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
     (ms ? mjukt(ms) : svg).call(zoom.transform, m);
   }
@@ -221,18 +227,137 @@
   $("k-grenar").addEventListener("change", e => { av[e.target.checked ? "delete" : "add"](e.target.value); uppdatera(); });
   $("k-flyttar").addEventListener("change", rita);
 
-  const fodda = Object.values(PE).map(p => p.f).filter(Boolean);
+  const fodda = Object.values(PE).map(p => p.f).filter(Boolean), arI = new Date().getFullYear();
   const reglage = $("k-ar");
-  reglage.min = Math.floor(d3.min(fodda) / 10) * 10;
-  reglage.max = new Date().getFullYear();
-  reglage.value = ar = Math.round((+reglage.min + +reglage.max) / 2);
-  const tid = () => { ar = +reglage.value; $("k-ar-text").textContent = ar; uppdatera(); };
-  reglage.addEventListener("input", tid);
-  document.querySelectorAll("input[name=lage]").forEach(i => i.addEventListener("change", () => {
-    lage = i.value;
-    $("k-tid").hidden = lage === "alla";
-    $("k-ingress").textContent = lage === "alla" ? "Var släkten har fötts, bott och begravts."
+  reglage.min = Math.floor(d3.min([...fodda, ...K.film.map(f => f.ar)]) / 10) * 10;
+  reglage.max = arI;
+  reglage.value = reglage.min;
+  function sattLage(l) {
+    lage = l;
+    document.querySelector(`input[name=lage][value=${l}]`).checked = true;
+    $("k-ar-text").textContent = l === "alla" ? "" : ar;
+    $("k-ingress").textContent = l === "alla" ? "Var släkten har fötts, bott och begravts."
       : "Alla som levde det året, på sin senast kända plats. Saknas födelseår är det uppskattat från barn och föräldrar.";
-    tid();
+  }
+  function sattAr(a) { ar = Math.max(+reglage.min, Math.min(arI, a)); reglage.value = ar; sattLage("tid"); uppdatera(); }
+  document.querySelectorAll("input[name=lage]").forEach(i => i.addEventListener("change", () => {
+    paus(); visaText(null);
+    if (i.value === "alla") { sattLage("alla"); uppdatera(); } else sattAr(+reglage.value === +reglage.min ? 1900 : +reglage.value);
   }));
+  reglage.addEventListener("input", () => {
+    paus();
+    sattAr(+reglage.value);
+    visaText(K.film.findLast(f => f.ar === ar) || null);
+  });
+
+  // ---------------------------------------------------------------- filmen
+  /* Åren rullar, och vid varje händelse i data/handelser.yaml stannar filmen, flyttar kameran och visar texten. */
+  const AR_PER_S = 14;
+  const synlig = f => !f.personer.length || f.personer.some(p => !av.has(PE[p].gren));
+  function visaText(f) {
+    scen = f;
+    $("k-text").hidden = !f;
+    if (f) $("k-text").innerHTML = `<p class="k-tar">${esc(f.datum)}</p><h3>${esc(f.titel)}</h3><p>${esc(f.text)}</p>
+      <p class="k-tfot">${f.konf !== "bekräftad" ? `<span class="mark ${f.konf === "osäker" ? "osaker" : "att-verifiera"}">${esc(f.konf)}</span>` : ""}
+      ${f.personer.map(p => `<a href="${esc(PE[p].sida)}"><span class="gren ${esc(PE[p].gren)}"></span>${esc(PE[p].namn)}</a>`).join("")}</p>`;
+    ritaResa();
+  }
+  function ritaResa() {
+    const pl = scen ? scen.platser.map(id => PL[id]).map(p => [t.applyX(p.x), t.applyY(p.y)]) : [];
+    const steg = d3.pairs(pl).map(([a, b]) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      return `M${a}Q${(a[0] + b[0]) / 2 + dy * .2},${(a[1] + b[1]) / 2 - dx * .2} ${b}`;
+    });
+    const f = scen ? farg(scen.gren) : null, nyckel = scen ? K.film.indexOf(scen) : "";
+    resa.selectAll("path").data(steg, (d, i) => `${nyckel}-${i}`).join("path").attr("class", "k-resa").attr("pathLength", 1)
+      .style("stroke", f).attr("d", d => d);
+    resa.selectAll("circle").data(pl, (d, i) => `${nyckel}-${i}`).join("circle").attr("class", "k-puls")
+      .style("stroke", f).attr("cx", d => d[0]).attr("cy", d => d[1]).attr("r", 24);
+  }
+  function kameraTill(f) {
+    if (!f.platser.length) return;
+    const smal = W < 640;
+    passa(f.platser.map(i => PL[i]), W / (smal ? 16 : 26), 1400, false, smal || f.platser.length > 1 ? $("k-text").offsetHeight + 24 : 0);
+  }
+  function tillHandelse(f) { sattAr(f.ar); visaText(f); kameraTill(f); }
+
+  let exakt = 0, sist = 0, stopp = 0, ko = [], fart = 1, ram = 0;
+  function bild(nu) {
+    if (!spelar) return;
+    ram = requestAnimationFrame(bild);
+    const dt = Math.min(100, nu - sist) * fart;
+    sist = nu;
+    if (stopp > 0) { stopp -= dt; if (stopp > 0) return; visaText(null); }
+    if (!ko.length || ko[0].ar > ar) exakt += dt / 1000 * AR_PER_S;
+    const f = ko[0];
+    if (f && exakt >= f.ar) {
+      ko.shift();
+      exakt = f.ar;
+      tillHandelse(f);
+      stopp = 3200 + f.text.length * 38; // lagom tid att läsa
+      return;
+    }
+    if (exakt >= arI) { klar(); return; }
+    if (Math.floor(exakt) !== ar) sattAr(Math.floor(exakt));
+  }
+  function spela() {
+    const om = lage === "alla" || ar >= arI;
+    if (!$("info").hidden) stang();
+    spelar = true;
+    $("k-spela").textContent = "Pausa";
+    $("k-status").setAttribute("aria-live", "off");
+    if (om) { sattAr(+reglage.min); visaText(null); passa(norden.length ? norden : alltPl, 60, 900); }
+    exakt = ar;
+    // står filmen på en händelse när den startas igen läses den klart först
+    ko = K.film.filter(f => synlig(f) && f !== scen && (f.ar > ar || (f.ar === ar && (!scen || K.film.indexOf(f) > K.film.indexOf(scen)))));
+    stopp = om ? 900 : scen ? 1500 : 0;
+    document.querySelector(".k-yta").scrollIntoView({ block: "start", behavior: ihop ? "smooth" : "auto" });
+    sist = performance.now();
+    ram = requestAnimationFrame(bild);
+  }
+  function paus() {
+    if (!spelar) return;
+    spelar = false;
+    cancelAnimationFrame(ram);
+    svg.interrupt();
+    $("k-spela").textContent = "Fortsätt";
+    $("k-status").setAttribute("aria-live", "polite");
+    uppdatera();
+  }
+  function klar() {
+    paus();
+    visaText(null);
+    $("k-spela").textContent = "Spela igen";
+    sattLage("alla");
+    uppdatera();
+    passa(norden.length ? norden : alltPl, 60, 1600);
+  }
+  $("k-spela").onclick = () => spelar ? paus() : spela();
+  $("k-fart").onclick = () => {
+    fart = fart === 1 ? 2 : fart === 2 ? .5 : 1;
+    $("k-fart").textContent = { 1: "1×", 2: "2×", .5: "½×" }[fart];
+    $("k-fart").setAttribute("aria-label", "Hastighet: " + { 1: "normal", 2: "dubbel", .5: "halv" }[fart]);
+  };
+  function hoppa(steg) {
+    const l = K.film.filter(synlig), nu = scen && l.includes(scen) ? l.indexOf(scen) : null;
+    const a = lage === "alla" ? -Infinity : ar;
+    const f = nu !== null ? l[nu + steg] : steg > 0 ? l.find(f => f.ar > a) : l.findLast(f => f.ar < a);
+    paus();
+    if (f) tillHandelse(f);
+  }
+  $("k-bak").onclick = () => hoppa(-1);
+  $("k-fram").onclick = () => hoppa(1);
+  if (K.film.length) {
+    $("k-handelser").hidden = false;
+    $("k-hlista").innerHTML = K.film.map((f, i) =>
+      `<li><button type="button" data-i="${i}"><b>${esc(f.datum)}</b> <span><i class="gren ${esc(f.gren)}"></i>${esc(f.titel)}</span></button></li>`).join("");
+    $("k-hlista").addEventListener("click", e => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      paus();
+      if (!$("info").hidden) stang();
+      tillHandelse(K.film[+b.dataset.i]);
+      document.querySelector(".k-yta").scrollIntoView({ block: "start", behavior: ihop ? "smooth" : "auto" });
+    });
+  } else $("k-bak").hidden = $("k-fram").hidden = true;
 })();

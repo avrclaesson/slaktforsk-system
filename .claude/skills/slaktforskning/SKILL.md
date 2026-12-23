@@ -70,6 +70,15 @@ från vänster, så "Gården, Socknen" hamnar på Socknen. `kontrollera.py` varn
 lägg in dem när du fört in ett fynd. Hittas inte byn i en karttjänst, låt den hamna på socknen – gissa aldrig
 en punkt. Se "Koordinater" i `referens/sajter.md`.
 
+Är ortens läge en gissning (t.ex. ett ortnamn i Amerika utan delstat): `precision: osäker` och `anm` med skälet.
+Är orten inte identifierad alls, lägg inte in den; varningen får stå kvar tills frågan är löst. Läs personens
+anmärkningar och öppna frågor innan du sätter ut en plats, så att en träff på ett likalydande namn inte blir en uppgift.
+
+### `data/handelser.yaml` (kartans film)
+Nyckelhändelser som filmen stannar vid: `datum`, `titel`, `text` (en–två meningar), `platser` (id; flera ritas som en
+resa i ordning), `personer`, `kalla`, `konfidens`. Bara sådant som redan har stöd i personfilerna. Skriv ut i texten
+om något är sägen eller osäkert. Händelser med levande personer visas inte publikt. Lägg till en rad när ett fynd är en bra scen.
+
 ### `data/kallor.yaml`
 `id`, `titel`, `typ`, valfritt `url`, `referens` (exakt arkivreferens) och `anm`. Typer:
 `personlig` (probandens kännedom om närmaste familj), `primär` (kyrkbok, folkräkning, bouppteckning),

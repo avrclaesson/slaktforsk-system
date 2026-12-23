@@ -37,6 +37,7 @@ miljöns tillåtna värdar. Riksarkivets sökning och Geneanet stoppas av robotk
 | `data/personer/` | En YAML-fil per person – sanningskällan |
 | `data/kallor.yaml` | Källregister |
 | `data/platser.yaml` | Orternas koordinater för kartan |
+| `data/handelser.yaml` | Nyckelhändelser i kartans film |
 | `data/fragor.yaml` | Öppna frågor, nästa steg, döda spår |
 | `grenar/<gren>/` | En mapp per gren: specialistkontext, nuläge, logg och bilagor |
 | `research/logg.md` | Gemensam forskningslogg |
