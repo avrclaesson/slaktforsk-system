@@ -77,6 +77,10 @@ inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräknin
 | Bouppteckningar | dödsbostad | titel | **tillgångar, skulder** | – | arvingar |
 | Aktiebolag 1901–1935 (Riksarkivet) | postadress | styrelseroll | aktiekapital | – | bolagets ändamål |
 
+**Hittar du inte någon i folkräkningen?** Sök maken, fadern eller ett syskon i stället och läs hushållet. Där står personen
+även om namnet är felstavat. Gifta kvinnor kan stå under sitt flicknamn, barn ofta utan efternamn. Tilltalsnamnet kan
+vara stavat annorlunda än i släkten. Sök på födelseår + län med tomt efternamn, och kortade namn med `*`.
+
 Inkomsten i FR 1930 är taxerad årsinkomst i kronor; förmögenhet likaså. Jämför gärna med
 genomsnittet då (en industriarbetare tjänade ca 2 000–3 000 kr/år 1930).
 
