@@ -63,6 +63,13 @@ gata som källan skriver den; `forsamling` = hemförsamlingen; `ort` = stad/sock
 Datum: `ÅÅÅÅ`, `ÅÅÅÅ-MM`, `ÅÅÅÅ-MM-DD`, med prefix `ca `, `före ` eller `efter ` (alltid i citattecken).
 Relation ("Farfars mor"), gren och generation **räknas ut** från `foraldrar`; skriv dem inte.
 
+### `data/platser.yaml` (kartan)
+En post per plats: `id`, `namn`, `lat`, `lon`, `precision` (`exakt` | `by` | `ort` | `socken`) och valfria
+`alias`. Personfilernas `ort` (annars `forsamling`) kopplas via namn och alias; annars prövas kommaleden
+från vänster, så "Gården, Socknen" hamnar på Socknen. `kontrollera.py` varnar för orter som saknar plats:
+lägg in dem när du fört in ett fynd. Hittas inte byn i en karttjänst, låt den hamna på socknen – gissa aldrig
+en punkt. Se "Koordinater" i `referens/sajter.md`.
+
 ### `data/kallor.yaml`
 `id`, `titel`, `typ`, valfritt `url`, `referens` (exakt arkivreferens) och `anm`. Typer:
 `personlig` (probandens kännedom om närmaste familj), `primär` (kyrkbok, folkräkning, bouppteckning),

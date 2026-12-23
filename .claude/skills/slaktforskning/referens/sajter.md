@@ -50,3 +50,8 @@ församling, destination och yrke. Sök alla stavningar av gårdsnamnet. Inte fu
 Jens Lindströms utredning, en sida per person med dop, död, dödsorsak och anor. Hitta rätt via ortsregistret: `4-<n>.htm` (en sida per
 bokstav). Fungerar med curl. Få källor är utskrivna, så `att verifiera`. Jämför födelsedagar med andra utredningar: samma dag på två håll
 kan avslöja gemensamma anor.
+
+## Koordinater till kartan
+- OpenStreetMaps ortsökning: `https://nominatim.openstreetmap.org/search?q=<ort>, <kommun>&format=json&limit=3`.
+  Högst en fråga per sekund, neutral User-Agent, bara ortnamn (aldrig personuppgifter). Kontrollera län och land i svaret:
+  bynamn finns ofta på flera håll. För socknar, sök "<socken> kyrka". Fungerar även för finska byar.

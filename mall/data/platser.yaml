@@ -1,0 +1,10 @@
+# Platsregister för kartan. Ortstexterna i personfilerna kopplas hit via namn och alias;
+# annars prövas varje kommaled från vänster ("Gården, Socknen" hamnar på Socknen om Gården saknas).
+# precision: exakt | by | ort | socken (hur noga punkten är utpekad)
+#
+# - id: exempelby
+#   namn: Exempelby
+#   lat: 60.0
+#   lon: 15.0
+#   precision: by
+#   alias: ["Exempelby, Exempelsocken"]

@@ -34,6 +34,7 @@ GRENAR = ("farfar", "farmor", "morfar", "mormor")
 FAKTA = ("fodd", "dod", "begravd")
 # Listor av daterade uppgifter. bostad/yrke/ekonomi/utbildning bildar personens livshistoria.
 LISTOR = ("vigsel", "bostad", "yrke", "ekonomi", "utbildning")
+PRECISION = ("exakt", "by", "ort", "socken")  # hur noga en plats i platser.yaml är utpekad
 LEVANDE_GRANS_AR = 100  # okänd status + född inom så många år => behandla som levande
 GREN_BAS = {"stam": "Proband och föräldrar", "farfar": "Farfars gren", "farmor": "Farmors gren",
             "morfar": "Morfars gren", "mormor": "Mormors gren", "övrigt": "Övriga"}
@@ -92,6 +93,12 @@ class Slakt:
         self.kallor = {k["id"]: k for k in (las_yaml(rot / "kallor.yaml") or [])}
         self.fragor = las_yaml(rot / "fragor.yaml") or []
         self.projekt = las_projekt(rot)
+        self.platser = las_yaml(rot / "platser.yaml") if (rot / "platser.yaml").exists() else None
+        self._platsindex = {}
+        for x in self.platser or []:
+            for n in [x.get("namn")] + (x.get("alias") or []):
+                if n:
+                    self._platsindex.setdefault(platsnyckel(n), x["id"])
         self._harled()
 
     # ------------------------------------------------------------ härledning
@@ -166,6 +173,24 @@ class Slakt:
                 p["_gren"] = "övrigt"
                 p["_generation"] = None
 
+    # ------------------------------------------------------------ platser
+    def hitta_plats(self, *texter) -> tuple[str | None, bool]:
+        """Slå upp en ortstext i data/platser.yaml. Returnerar (plats-id, exakt träff).
+
+        Hela texten prövas först, sedan utan parenteser, sedan varje kommaled från vänster, så
+        "Kvarteret 3, Församlingen, Staden" hamnar på det mest detaljerade led som har en plats.
+        Exakt träff är False när det första ledet saknas i registret, dvs. platsen är grövre än texten."""
+        for text in texter:
+            if not text:
+                continue
+            utan = re.sub(r"\s*\(.*?\)", "", text)
+            led = [x for x in utan.split(",") if x.strip()]
+            for i, kandidat in enumerate([text, utan] + led):
+                pid = self._platsindex.get(platsnyckel(kandidat))
+                if pid:
+                    return pid, i < 3
+        return None, False
+
     # ------------------------------------------------------------ integritet
     def ar_levande(self, p) -> bool:
         if p.get("platshallare"):
@@ -208,6 +233,21 @@ class Slakt:
             if n in nivaer:
                 return n
         return "okänd"
+
+
+def platsnyckel(s: str) -> str:
+    return re.sub(r"\s+", " ", str(s).replace("?", "")).strip().lower()
+
+
+def ortsuppgifter(p: dict):
+    """Alla uppgifter hos en person som har en ort: (typ, fakta, ortstexter i fallande detaljgrad)."""
+    for k in FAKTA + LISTOR:
+        v = p.get(k)
+        for f in v if isinstance(v, list) else [v]:
+            if isinstance(f, dict) and (f.get("ort") or f.get("forsamling")):
+                yield k, f, (f.get("ort"), f.get("forsamling"))
+    if p.get("ort"):
+        yield "ort", {}, (p["ort"],)
 
 
 # ---------------------------------------------------------------- relationsnamn
@@ -364,6 +404,29 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
                 namn.add(" ".join(ord_[:2]))
             if any(n and re.search(rf"\b{re.escape(n)}\b", text) for n in namn):
                 varn.append(f"{pid}: fritexten nämner {q['id']}, som räknas som levande (syns i publik version)")
+    # platsregistret för kartan
+    if s.platser is not None:
+        sedda, namnagare = set(), {}
+        for x in s.platser:
+            i = x.get("id")
+            if not re.fullmatch(r"[a-z0-9-]+", str(i or "")) or i in sedda:
+                fel.append(f"platser.yaml: id '{i}' saknas, är en dubblett eller har andra tecken än a-z, 0-9 och -")
+            sedda.add(i)
+            if not x.get("namn"):
+                fel.append(f"platser.yaml: {i} saknar namn")
+            lat, lon = x.get("lat"), x.get("lon")
+            if not (isinstance(lat, (int, float)) and isinstance(lon, (int, float))
+                    and -80 <= lat <= 80 and -180 <= lon <= 180):
+                fel.append(f"platser.yaml: {i} har ogiltiga koordinater (lat {lat}, lon {lon})")
+            if x.get("precision") not in PRECISION:
+                fel.append(f"platser.yaml: {i} har okänd precision (använd {', '.join(PRECISION)})")
+            for n in {platsnyckel(n) for n in [x.get("namn")] + (x.get("alias") or []) if n}:
+                if namnagare.setdefault(n, i) != i:
+                    fel.append(f"platser.yaml: '{n}' pekar på både {namnagare[n]} och {i}")
+        utan = sorted({next(t for t in texter if t) for p in P.values()
+                       for _, _, texter in ortsuppgifter(p) if not s.hitta_plats(*texter)[0]})
+        if utan:
+            varn.append(f"platser.yaml: {len(utan)} orter saknar plats på kartan: " + "; ".join(utan))
     ids_fr = set()
     for q in s.fragor:
         if q.get("id") in ids_fr:

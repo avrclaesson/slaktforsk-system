@@ -1,0 +1,238 @@
+/* Kartan: läser karta.json (byggd av scripts/bygg.py) och assets/karta-geo.json, ritar SVG med d3-zoom. */
+(async function () {
+  const [K, G] = await Promise.all(["karta.json", "assets/karta-geo.json"].map(u => fetch(u).then(r => r.json())));
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const PL = Object.fromEntries(K.platser.map(p => [p.id, p])), PE = K.personer;
+  const farg = g => `var(--${["stam", "farfar", "farmor", "morfar", "mormor"].includes(g) ? g : "stam"})`;
+  const antal = (n, en, fler) => `${n} ${n === 1 ? en : fler}`;
+
+  // Mercator i en 1000 enheter bred värld
+  const px = lon => (lon + 180) / 360 * 1000;
+  const py = lat => 500 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 1000 / (2 * Math.PI);
+  const bana = (r, slut) => "M" + r.map(([a, b]) => px(a).toFixed(3) + "," + py(b).toFixed(3)).join("L") + slut;
+  const ytor = l => l.map(p => p.map(r => bana(r, "Z")).join("")).join("");
+  for (const p of K.platser) { p.x = px(p.lon); p.y = py(p.lat); }
+
+  const svg = d3.select("#karta");
+  const varld = svg.append("g").attr("class", "k-varld");
+  const lager = (klass, d) => varld.append("path").attr("class", klass).attr("d", d);
+  lager("k-land", ytor(G.varld));
+  lager("k-land", ytor(G.land));
+  lager("k-sjo", ytor(G.sjoar));
+  lager("k-alv", G.alvar.map(l => bana(l, "")).join(""));
+  lager("k-grans", G.granser.map(l => bana(l, "")).join(""));
+  const linjer = svg.append("g"), landnamn = svg.append("g"), prickar = svg.append("g"), namn = svg.append("g");
+  const LAND = [["Sverige", 62.6, 15.2], ["Finland", 63.3, 26.6], ["Norge", 61.2, 9], ["Ryssland", 64.5, 35], ["USA", 40, -100]];
+
+  // ---------------------------------------------------------------- urval
+  const av = new Set();
+  let lage = "alla", ar = 0, t = d3.zoomIdentity, W = 0, H = 0, vald = null, fokusTillbaka = null;
+  const ihop = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Vilka händelser syns nu? Ett visst år: var och en som levde då, på sin senast kända plats. */
+  function synliga() {
+    const h = K.handelser.filter(h => !av.has(PE[h.p].gren));
+    if (lage === "alla") return h;
+    const per = d3.group(h, x => x.p), ut = [];
+    for (const [p, l] of per) {
+      const q = PE[p];
+      if (q.f == null || q.f > ar || q.d < ar) continue;
+      const fore = l.filter(x => x.ar && x.ar <= ar && x.typ !== "Begravd").sort((a, b) => b.ar - a.ar)[0];
+      ut.push(fore || l.find(x => x.plats === q.hem));
+    }
+    return ut;
+  }
+
+  /* Slå ihop platser som ligger ovanpå varandra i nuvarande zoom. */
+  function grupper(h) {
+    const per = [...d3.group(h, x => x.plats)].map(([id, l]) => ({ plats: PL[id], h: l, n: new Set(l.map(x => x.p)).size }));
+    per.sort((a, b) => b.n - a.n || a.plats.id.localeCompare(b.plats.id));
+    const ut = [];
+    for (const p of per) {
+      const x = t.applyX(p.plats.x), y = t.applyY(p.plats.y);
+      const g = ut.find(g => Math.hypot(g.x - x, g.y - y) < 20);
+      if (g) { g.platser.push(p.plats); g.h.push(...p.h); }
+      else ut.push({ x, y, id: p.plats.id, platser: [p.plats], h: [...p.h] });
+    }
+    for (const g of ut) {
+      g.p = new Set(g.h.map(x => x.p));
+      g.r = Math.min(26, 5 + 2.6 * Math.sqrt(g.p.size));
+      g.namn = g.platser[0].namn + (g.platser.length > 1 ? ` +${g.platser.length - 1}` : "");
+      g.oskarp = g.platser.every(p => p.precision === "socken");
+    }
+    return ut;
+  }
+
+  // ---------------------------------------------------------------- rita
+  const tarta = d3.pie().sort(null).value(d => d[1]), bage = d3.arc();
+  const ordning = K.grenar.map(g => g.id);
+
+  function rita() {
+    const h = synliga(), gr = grupper(h);
+    varld.attr("transform", t);
+
+    // platser
+    prickar.selectAll("g.k-prick").data(gr, g => g.id).join(
+      e => {
+        const n = e.append("g").attr("tabindex", 0).attr("role", "button");
+        n.append("circle").attr("class", "k-traff");
+        n.append("g").attr("class", "k-tarta");
+        n.append("circle").attr("class", "k-ring");
+        n.append("text");
+        return n.on("click", (ev, g) => visa(g, ev.currentTarget))
+          .on("keydown", (ev, g) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); visa(g, ev.currentTarget); } });
+      })
+      .attr("class", g => `k-prick${g.oskarp ? " oskarp" : ""}${vald && g.platser.some(p => vald.has(p.id)) ? " vald" : ""}`)
+      .attr("transform", g => `translate(${g.x},${g.y})`)
+      .attr("aria-label", g => `${g.platser.map(p => p.namn).join(", ")}: ${antal(g.p.size, "person", "personer")}`)
+      .each(function (g) {
+        const n = d3.select(this);
+        const per = d3.rollups([...g.p], v => v.length, p => PE[p].gren).sort((a, b) => ordning.indexOf(a[0]) - ordning.indexOf(b[0]));
+        n.select(".k-traff").attr("r", Math.max(18, g.r));
+        n.select(".k-ring").attr("r", g.r);
+        n.select(".k-tarta").selectAll("path").data(tarta(per)).join("path")
+          .attr("d", d => bage({ ...d, innerRadius: 0, outerRadius: g.r })).style("fill", d => farg(d.data[0]));
+        n.select("text").text(g.p.size > 2 ? g.p.size : "");
+      });
+
+    // flyttar mellan generationer
+    const var_ = {};
+    gr.forEach(g => g.platser.forEach(p => { var_[p.id] = g; }));
+    const fl = $("k-flyttar").checked ? K.flyttar.filter(f => !av.has(f.gren) && !av.has(PE[f.p].gren) && var_[f.fran] && var_[f.till]
+      && var_[f.fran] !== var_[f.till] && (lage === "alla" || (f.ar <= ar && f.ar > ar - 40))) : [];
+    const lin = d3.rollups(fl, v => ({ n: v.length, sakert: v.some(f => f.konf === "bekräftad"), f: v[0] }),
+      f => [var_[f.fran].id, var_[f.till].id, f.gren].join("|"));
+    linjer.selectAll("path").data(lin, d => d[0]).join("path").attr("class", "k-linje")
+      .attr("d", d => {
+        const a = var_[d[1].f.fran], b = var_[d[1].f.till], dx = b.x - a.x, dy = b.y - a.y;
+        const l = Math.hypot(dx, dy), s = Math.min(l * .18, 60) / l;
+        return `M${a.x},${a.y}Q${(a.x + b.x) / 2 + dy * s},${(a.y + b.y) / 2 - dx * s} ${b.x},${b.y}`;
+      })
+      .style("stroke", d => farg(d[1].f.gren)).attr("stroke-width", d => Math.min(5, 1.4 + d[1].n * .5))
+      .attr("stroke-dasharray", d => d[1].sakert ? null : "5 5");
+
+    // ortnamn där de får plats
+    const lador = gr.map(g => [g.x - g.r, g.y - g.r, g.x + g.r, g.y + g.r]);
+    const krockar = a => lador.some(b => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
+    const visas = [];
+    for (const g of [...gr].sort((a, b) => b.p.size - a.p.size)) {
+      const w = g.namn.length * 7 + 4;
+      for (const vanster of [false, true]) {
+        const x = vanster ? g.x - g.r - 4 - w : g.x + g.r + 4, l = [x, g.y - 8, x + w, g.y + 8];
+        if (x < 0 || x + w > W || krockar(l)) continue;
+        lador.push(l);
+        visas.push({ id: g.id, namn: g.namn, x: vanster ? x + w : x, y: g.y, a: vanster ? "end" : "start" });
+        break;
+      }
+    }
+    namn.selectAll("text").data(visas, d => d.id).join("text").attr("class", "k-namnskylt")
+      .attr("x", d => d.x).attr("y", d => d.y).attr("dy", ".35em").attr("text-anchor", d => d.a).text(d => d.namn);
+    landnamn.selectAll("text").data(LAND).join("text").attr("class", "k-landnamn")
+      .attr("x", d => t.applyX(px(d[2]))).attr("y", d => t.applyY(py(d[1]))).text(d => d[0]);
+
+    const pers = new Set(h.map(x => x.p)).size, pl = new Set(h.map(x => x.plats)).size;
+    $("k-status").textContent = !pers ? "Inga platser i det här urvalet."
+      : (lage === "alla" ? "" : `År ${ar}: `) + `${antal(pers, "person", "personer")} på ${antal(pl, "plats", "platser")}.`;
+    return h;
+  }
+
+  function lista(h) {
+    const per = d3.rollups(h, v => new Set(v.map(x => x.p)).size, x => x.plats)
+      .sort((a, b) => b[1] - a[1] || PL[a[0]].namn.localeCompare(PL[b[0]].namn, "sv"));
+    $("k-lista").innerHTML = per.map(([id, n]) =>
+      `<li><button type="button" data-plats="${esc(id)}">${esc(PL[id].namn)} <span>${n}</span></button></li>`).join("");
+  }
+  const uppdatera = () => { lista(rita()); if (vald) panel([...vald], false); };
+
+  // ---------------------------------------------------------------- panelen
+  function panel(ids, fokus) {
+    const h = synliga().filter(x => ids.includes(x.plats));
+    vald = new Set(ids);
+    const plats = ids.map(id => {
+      const per = d3.groups(h.filter(x => x.plats === id), x => x.p)
+        .sort((a, b) => (PE[a[0]].f ?? 9999) - (PE[b[0]].f ?? 9999));
+      if (!per.length) return "";
+      return (ids.length > 1 ? `<h3>${esc(PL[id].namn)}</h3>` : "") + `<ul class="k-folk">${per.map(([p, l]) => {
+        const q = PE[p];
+        return `<li><a href="${esc(q.sida)}"><span class="gren ${esc(q.gren)}"></span>${esc(q.namn)}</a>
+          <span class="dov">${esc([q.rel, q.ar].filter(Boolean).join(" · "))}</span>
+          <ul>${l.sort((a, b) => (a.ar ?? 0) - (b.ar ?? 0)).map(x =>
+            `<li>${esc(x.typ)}${x.datum ? " " + esc(x.datum) : ""}${x.ort !== PL[id].namn ? `, ${esc(x.ort)}` : ""}${
+              x.konf && x.konf !== "bekräftad" ? ` <span class="dov">(${esc(x.konf)})</span>` : ""}</li>`).join("")}</ul></li>`;
+      }).join("")}</ul>`;
+    }).join("");
+    $("info-innehall").innerHTML = `<h2 id="info-rubrik" tabindex="-1">${esc(ids.length > 1 ? `${ids.length} platser` : PL[ids[0]].namn)}</h2>
+      ${ids.length > 1 ? `<p><button type="button" class="k-knapp" id="k-narmare">Zooma in här</button></p>` : ""}
+      ${ids.length === 1 && PL[ids[0]].precision === "socken" ? `<p class="dov">Socken: punkten visar ungefär var den ligger.</p>` : ""}
+      ${plats || `<p class="dov">Ingen här i det här urvalet.</p>`}`;
+    $("k-narmare")?.addEventListener("click", () => { stang(); passa(ids.map(i => PL[i]), 1e6); });
+    $("info").hidden = false;
+    if (fokus) $("info-rubrik").focus({ preventScroll: true });
+  }
+  function visa(g, el) { fokusTillbaka = el; panel(g.platser.map(p => p.id), true); $("info").scrollTop = 0; rita(); }
+  function stang() { $("info").hidden = true; vald = null; rita(); fokusTillbaka?.focus?.({ preventScroll: true }); }
+  $("info").querySelector(".stang").addEventListener("click", stang);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("info").hidden) stang(); });
+  $("k-lista").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    passa([PL[b.dataset.plats]], Math.max(30, Math.min(t.k, 200)), 600, true);
+    fokusTillbaka = b;
+    panel([b.dataset.plats], true);
+    svg.node().scrollIntoView({ block: "center", behavior: ihop ? "smooth" : "auto" });
+  });
+
+  // ---------------------------------------------------------------- zoom
+  const zoom = d3.zoom().scaleExtent([.3, 4000]).on("zoom", e => { t = e.transform; rita(); });
+  svg.call(zoom).on("dblclick.zoom", null);
+  const mjukt = ms => ihop ? svg.transition().duration(ms) : svg;
+  function passa(pl, max, ms = 600, hogt = false) {
+    const [x0, x1] = d3.extent(pl, p => p.x), [y0, y1] = d3.extent(pl, p => p.y);
+    const kant = Math.min(60, W / 7), topp = 70; // knapparna ligger överst
+    const k = Math.min(max, (W - 2 * kant) / Math.max(x1 - x0, 1e-4), (H - kant - topp) / Math.max(y1 - y0, 1e-4), 3000);
+    // på smal skärm täcker panelen kartans nederdel, så en öppnad plats läggs högt upp
+    const mitt = hogt && W < 640 ? H * .25 : topp + (H - kant - topp) / 2;
+    const m = d3.zoomIdentity.translate(W / 2, mitt).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+    (ms ? mjukt(ms) : svg).call(zoom.transform, m);
+  }
+  const norden = K.platser.filter(p => p.lon > 3 && p.lon < 33 && p.lat > 54), alltPl = K.platser;
+  $("k-in").onclick = () => mjukt(250).call(zoom.scaleBy, 1.8);
+  $("k-ut").onclick = () => mjukt(250).call(zoom.scaleBy, 1 / 1.8);
+  $("k-hem").onclick = () => passa(alltPl, 60);
+  if (norden.length && norden.length < alltPl.length) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = "Norden"; b.onclick = () => passa(norden, 60);
+    $("k-hem").before(b);
+  }
+  let forsta = true;
+  new ResizeObserver(() => {
+    const r = svg.node().getBoundingClientRect();
+    if (!r.width) return;
+    const mitt = W ? t.invert([W / 2, H / 2]) : null;
+    W = r.width; H = r.height;
+    if (forsta) { forsta = false; passa(norden.length ? norden : alltPl, 60, 0); uppdatera(); }
+    else svg.call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(t.k).translate(-mitt[0], -mitt[1]));
+  }).observe(svg.node());
+
+  // ---------------------------------------------------------------- filter och tid
+  $("k-grenar").innerHTML = K.grenar.map(g => `<label class="k-chip"><input type="checkbox" value="${esc(g.id)}" checked>
+    <span><i class="gren ${esc(g.id)}"></i>${esc(g.kort)}</span></label>`).join("");
+  $("k-grenar").addEventListener("change", e => { av[e.target.checked ? "delete" : "add"](e.target.value); uppdatera(); });
+  $("k-flyttar").addEventListener("change", rita);
+
+  const fodda = Object.values(PE).map(p => p.f).filter(Boolean);
+  const reglage = $("k-ar");
+  reglage.min = Math.floor(d3.min(fodda) / 10) * 10;
+  reglage.max = new Date().getFullYear();
+  reglage.value = ar = Math.round((+reglage.min + +reglage.max) / 2);
+  const tid = () => { ar = +reglage.value; $("k-ar-text").textContent = ar; uppdatera(); };
+  reglage.addEventListener("input", tid);
+  document.querySelectorAll("input[name=lage]").forEach(i => i.addEventListener("change", () => {
+    lage = i.value;
+    $("k-tid").hidden = lage === "alla";
+    $("k-ingress").textContent = lage === "alla" ? "Var släkten har fötts, bott och begravts."
+      : "Alla som levde det året, på sin senast kända plats. Saknas födelseår är det uppskattat från barn och föräldrar.";
+    tid();
+  }));
+})();

@@ -16,7 +16,7 @@ import shutil
 import unicodedata
 
 from slakt import (GREN_MAPP, GRENAR, LISTOR, ROT, SYSTEM, Slakt, artal, gedcom_datum, gren_namn, las_projekt,
-                   validera, visa_datum)
+                   ortsuppgifter, validera, visa_datum)
 import kpi
 
 UT = ROT / "_site"
@@ -88,7 +88,7 @@ def markdown(text: str) -> str:
 
 
 # ---------------------------------------------------------------- sidmall
-MENY = [("index.html", "Träd"), ("personer/index.html", "Personer"), ("fragor.html", "Frågor"),
+MENY = [("index.html", "Träd"), ("karta.html", "Karta"), ("personer/index.html", "Personer"), ("fragor.html", "Frågor"),
         ("grenar.html", "Grenar"), ("kallor.html", "Källor"), ("logg.html", "Logg"),
         ("omraknare.html", "Omräknare")]
 
@@ -110,7 +110,7 @@ def sida(titel: str, innehall: str, aktiv: str, djup: int = 0, publik: bool = Fa
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex, nofollow">
 <title>{E(titel)} – {SAJT_TITEL}</title>
-<meta name="claude:search" content="Släktforskningssajt med ett interaktivt släktträd i fyra grenar, en sida per person med källor och säkerhetsgrad, öppna forskningsfrågor, källförteckning och forskningslogg. Ett anträd och dataregister för genealogi.">
+<meta name="claude:search" content="Släktforskningssajt med ett interaktivt släktträd i fyra grenar, en karta med tidslinje över släktens platser, en sida per person med källor och säkerhetsgrad, öppna forskningsfrågor, källförteckning och forskningslogg. Ett anträd och dataregister för genealogi.">
 <link rel="stylesheet" href="{up}assets/stil.css">
 {huvud}
 </head>
@@ -251,6 +251,116 @@ class Bygg:
             if synliga:  # annars (t.ex. nytt uppdrag med bara levande) visas probanden anonymt
                 start = min(synliga, key=lambda p: p["_generation"])["id"]
         return {"start": start, "personer": ut}
+
+    # -------------------------------------------------------- karta.json
+    def uppskattade_ar(self):
+        """Födelseår per person. Saknas det räknas det fram från barn (−30 år), föräldrar (+30 år)
+        eller partner, och markeras som uppskattat: {id: (år, uppskattat)}."""
+        ar = {pid: (a, False) for pid, p in self.P.items() if (a := artal((p.get("fodd") or {}).get("datum")))}
+        andrat = True
+        while andrat:
+            andrat = False
+            for pid, p in self.P.items():
+                if pid in ar:
+                    continue
+                kand = ([min(ar[b][0] for b in p["_barn"] if b in ar) - 30] if any(b in ar for b in p["_barn"]) else
+                        [max(ar[f][0] for f in self.s.foraldrar(pid) if f in ar) + 30]
+                        if any(f in ar for f in self.s.foraldrar(pid)) else
+                        [ar[x][0] for x in p["_partner"] if x in ar])
+                if kand:
+                    ar[pid] = (kand[0], True)
+                    andrat = True
+        return ar
+
+    def kart_json(self):
+        """Platser, händelser och flyttar mellan generationer. Dolda personer tas inte med alls."""
+        typ_namn = {"fodd": "Född", "dod": "Död", "begravd": "Begravd", "vigsel": "Vigsel", "bostad": "Bosatt",
+                    "yrke": "Yrke", "ekonomi": "Ekonomi", "utbildning": "Utbildning", "ort": "Hemort"}
+        ar = self.uppskattade_ar()
+        personer, handelser, hem = {}, [], {}
+        for pid, p in self.P.items():
+            if pid in self.dold:
+                continue
+            egna = []
+            for typ, f, texter in ortsuppgifter(p):
+                plats, exakt = self.s.hitta_plats(*texter)
+                if plats:
+                    egna.append({"p": pid, "plats": plats, "typ": typ_namn[typ], "ar": artal(f.get("datum")),
+                                 "datum": visa_datum(f.get("datum")), "ort": next(t for t in texter if t),
+                                 "konf": f.get("konfidens", ""), "exakt": exakt})
+            # personens allmänna ort tillför inget om samma plats redan har en egen uppgift
+            egna = [h for h in egna if h["typ"] != "Hemort"
+                    or not any(g is not h and g["plats"] == h["plats"] for g in egna)]
+            if not egna:
+                continue
+            rang = {"Född": 0, "Hemort": 1, "Bosatt": 2}
+            hem[pid] = min(egna, key=lambda h: (rang.get(h["typ"], 3), h["ar"] or 9999))["plats"]
+            handelser += egna
+            f, uppsk = ar.get(pid, (None, True))
+            d = artal((p.get("dod") or {}).get("datum")) or artal((p.get("begravd") or {}).get("datum"))
+            slut = d or (None if f is None else dt.date.today().year if self.s.ar_levande(p) else f + 75)
+            personer[pid] = {"namn": self.s.visningsnamn(p), "gren": p["_gren"], "rel": p["_relation"], "ar": self.ar(p),
+                             "f": f, "d": slut, "uppsk": uppsk, "hem": hem[pid],
+                             "sida": f"personer/{pid}.html"}
+        flyttar = []
+        for pid in hem:
+            for x in self.s.foraldrar(pid):
+                if x in hem and hem[x] != hem[pid]:
+                    flyttar.append({"fran": hem[x], "till": hem[pid], "p": pid, "foralder": x,
+                                    "gren": self.P[x]["_gren"], "ar": ar.get(pid, (None,))[0],
+                                    "konf": (self.P[pid].get("foraldrar") or {}).get("konfidens", "")})
+        anvanda = {h["plats"] for h in handelser}
+        platser = [{k: x[k] for k in ("id", "namn", "lat", "lon", "precision")} for x in self.s.platser or []
+                   if x["id"] in anvanda]
+        kort = {g: g.capitalize() + (f" · {PROJEKT['grenar'][g]}" if PROJEKT["grenar"].get(g) else "") for g in GRENAR}
+        grenar = [{"id": g, "kort": kort.get(g, "Närmast" if g == "stam" else "Övriga")} for g in ("stam",) + GRENAR + ("övrigt",)
+                  if any(q["gren"] == g for q in personer.values())]
+        return {"platser": platser, "personer": personer, "handelser": handelser, "flyttar": flyttar, "grenar": grenar}
+
+    def kartsida(self):
+        if not self.s.platser:
+            return sida("Karta", "<h1>Karta</h1><p>Inga platser ännu. Lägg in dem i <code>data/platser.yaml</code>.</p>",
+                        "karta.html", 0, self.publik)
+        inner = """<h1>Karta</h1>
+<p class="ingress" id="k-ingress">Var släkten har fötts, bott och begravts.</p>
+<div class="k-verktyg">
+  <fieldset class="k-lage"><legend>Tid</legend>
+    <label><input type="radio" name="lage" value="alla" checked><span>Alla tider</span></label>
+    <label><input type="radio" name="lage" value="tid"><span>Ett visst år</span></label>
+  </fieldset>
+  <fieldset class="k-grenar"><legend>Grenar</legend><div id="k-grenar"></div></fieldset>
+  <label class="k-val"><input type="checkbox" id="k-flyttar" checked> Flyttar mellan generationer</label>
+</div>
+<div class="k-tid" id="k-tid" hidden>
+  <label for="k-ar">År</label> <output id="k-ar-text" for="k-ar"></output>
+  <input type="range" id="k-ar" step="1">
+</div>
+<div class="k-yta">
+  <svg id="karta" role="group" aria-label="Karta över släktens platser"></svg>
+  <div class="k-zoom">
+    <button type="button" id="k-in" aria-label="Zooma in">+</button>
+    <button type="button" id="k-ut" aria-label="Zooma ut">−</button>
+    <button type="button" id="k-hem">Visa allt</button>
+  </div>
+  <aside id="info" class="infopanel k-panel" hidden aria-labelledby="info-rubrik">
+    <button class="stang" type="button" aria-label="Stäng">&times;</button>
+    <div id="info-innehall"></div>
+  </aside>
+</div>
+<p class="k-status" id="k-status" aria-live="polite"></p>
+<ul class="forklaring k-forkl" aria-label="Förklaring">
+  <li><svg width="22" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6"/></svg>Större cirkel = fler personer</li>
+  <li><svg width="22" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" class="oskarp"/></svg>Bara socknen är känd</li>
+  <li><svg width="30" height="16" aria-hidden="true"><path d="M2 8H28"/></svg>Bekräftad släktlänk</li>
+  <li><svg width="30" height="16" aria-hidden="true"><path d="M2 8H28" stroke-dasharray="4 4"/></svg>Ej bekräftad</li>
+</ul>
+<h2>Alla platser</h2>
+<ul class="k-lista" id="k-lista"></ul>
+<p class="dov">Linjerna går från förälderns hemort till barnets. Koordinaterna är ungefärliga och visar orten,
+inte gården eller huset. Kartunderlag: Natural Earth.</p>"""
+        huvud = ('<script src="assets/vendor/d3.min.js" defer></script>\n'
+                 '<script src="assets/karta.js" defer></script>')
+        return sida("Karta", inner, "karta.html", 0, self.publik, bred=True, huvud=huvud)
 
     # -------------------------------------------------------- sidor
     def index(self):
@@ -599,6 +709,8 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
         w = lambda namn, txt: (UT / namn).write_text(txt, encoding="utf-8")
         w("index.html", self.index())
         w("data.json", json.dumps(self.trad_json(), ensure_ascii=False))
+        w("karta.html", self.kartsida())
+        w("karta.json", json.dumps(self.kart_json(), ensure_ascii=False))
         w("personer/index.html", self.personlista())
         for pid in self.P:
             if pid not in self.dold:

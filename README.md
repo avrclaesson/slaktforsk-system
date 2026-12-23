@@ -37,6 +37,7 @@ På Windows kräver länkarna till skills och agenter att symboliska länkar är
 | `scripts/kontrollera.py` | Validering – körs efter varje ändring |
 | `scripts/bygg.py` | Bygger sajten till `_site/` (fullständig eller `--publik` utan levande personer) |
 | `scripts/kpi.py`, `data/kpi.yaml` | Omräkning av gamla belopp med SCB:s KPI |
+| `webb/karta.js`, `webb/karta-geo.json` | Kartan: släktens platser, filter per gren och år. Platserna står i `data/platser.yaml` |
 | `scripts/playwright-mcp.sh` | Startar webbläsaragenten (synlig lokalt, headless i molnet) |
 | `scripts/tailscale.sh` | Serverar sajten privat i ett tailnet |
 | `scripts/nytt_projekt.py` | Startar ett nytt forskningsrepo från `mall/` och länkar skills och agenter |

@@ -160,3 +160,65 @@ td.tal-kol { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .infopanel .liv-typ { opacity: .75; }
 /* Släktlinjerna: biblioteket ritar dem vita, vilket inte syns i ljust läge. */
 #FamilyChart .link { stroke: var(--dov); }
+
+/* Karta */
+.k-verktyg { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1.4rem; margin-block: .8rem; }
+.k-verktyg fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+.k-verktyg legend { padding: 0; font-size: .85rem; font-weight: 600; color: var(--dov); margin-block-end: .25rem; }
+.k-lage label, .k-chip { position: relative; display: inline-block; cursor: pointer; }
+.k-lage input, .k-chip input { position: absolute; inset: 0; opacity: 0; margin: 0; inline-size: 100%; block-size: 100%; cursor: pointer; }
+.k-lage span, .k-chip span { display: flex; align-items: center; min-block-size: 40px; padding: .3rem .8rem; border: 1px solid var(--linje); background: var(--yta); font-weight: 600; font-size: .92rem; }
+.k-lage { white-space: nowrap; }
+.k-lage label:first-of-type span { border-radius: 8px 0 0 8px; }
+.k-lage label:last-of-type span { border-radius: 0 8px 8px 0; border-inline-start: 0; }
+.k-lage input:checked + span { background: var(--text); color: var(--bg); }
+#k-grenar { display: flex; flex-wrap: wrap; gap: .4rem; }
+.k-chip span { border-radius: 999px; }
+.k-chip input:not(:checked) + span { background: transparent; color: var(--dov); border-style: dashed; text-decoration: line-through; }
+.k-chip input:not(:checked) + span .gren { background: transparent; box-shadow: inset 0 0 0 2px var(--dov); }
+.k-lage input:focus-visible + span, .k-chip input:focus-visible + span { outline: 3px solid var(--lank); outline-offset: 2px; }
+.k-val { display: flex; align-items: center; gap: .5rem; min-block-size: 40px; font-weight: 600; font-size: .92rem; }
+.k-val input { inline-size: 1.2rem; block-size: 1.2rem; }
+.k-tid { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: .8rem; margin-block-end: .6rem; }
+.k-tid[hidden] { display: none; }
+.k-tid label { font-weight: 600; }
+.k-tid output { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.k-tid input { inline-size: 100%; block-size: 44px; margin: 0; }
+.k-yta { position: relative; }
+#karta { display: block; inline-size: 100%; block-size: min(72dvh, 820px); border: 1px solid var(--linje); border-radius: 14px; background: light-dark(#d5e3ea, #0f1a22); touch-action: none; user-select: none; -webkit-user-select: none; }
+.k-varld path { vector-effect: non-scaling-stroke; }
+.k-land { fill: light-dark(#f8f6ef, #262b31); stroke: light-dark(#a9b8bf, #46525b); stroke-width: .8; }
+.k-sjo { fill: light-dark(#d5e3ea, #0f1a22); }
+.k-alv { fill: none; stroke: light-dark(#b4cdd9, #22394a); stroke-width: 1.2; }
+.k-grans { fill: none; stroke: light-dark(#a39c8b, #6b7480); stroke-width: 1; stroke-dasharray: 5 3; }
+.k-landnamn { fill: var(--dov); opacity: .6; font-size: 14px; letter-spacing: .12em; text-anchor: middle; pointer-events: none; }
+.k-linje { fill: none; opacity: .75; pointer-events: none; }
+.k-prick { cursor: pointer; outline: none; }
+.k-traff { fill: transparent; }
+.k-tarta path { fill-opacity: .92; }
+.k-ring { fill: none; stroke: var(--yta); stroke-width: 1.5; }
+.k-prick.oskarp .k-tarta path { fill-opacity: .55; }
+.k-prick.oskarp .k-ring { stroke: var(--text); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.k-prick.vald .k-ring, .k-prick:focus-visible .k-ring { stroke: var(--text); stroke-width: 3; stroke-dasharray: none; }
+.k-prick text { fill: light-dark(#fff, #14161a); font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.k-prick.oskarp text { fill: var(--text); }
+.k-namnskylt { fill: var(--text); font-size: 13px; font-weight: 600; paint-order: stroke; stroke: light-dark(#f8f6ef, #262b31); stroke-width: 3.5; stroke-linejoin: round; pointer-events: none; }
+.k-zoom { position: absolute; inset-block-start: .6rem; inset-inline-start: .6rem; display: flex; gap: .35rem; }
+.k-zoom button, .k-knapp { font: inherit; font-weight: 700; min-inline-size: 44px; min-block-size: 44px; padding: 0 .7rem; border-radius: 10px; border: 1px solid var(--linje); background: var(--yta); color: var(--text); cursor: pointer; }
+.k-status { color: var(--dov); margin-block: .6rem; }
+.k-forkl svg { vertical-align: -3px; margin-inline-end: .3rem; }
+.k-forkl circle { fill: var(--dov); } .k-forkl path { stroke: var(--dov); stroke-width: 2; }
+.k-forkl circle.oskarp { fill-opacity: .3; stroke: var(--text); stroke-dasharray: 3 3; }
+.k-panel h3 { font-size: 1rem; margin: 1rem 0 .2rem; }
+.k-folk, .k-folk ul { list-style: none; margin: 0; padding: 0; }
+.k-folk > li { padding-block: .5rem; border-block-end: 1px solid var(--linje); }
+.k-folk > li > a { font-weight: 600; } .k-folk > li > .dov { display: block; font-size: .88rem; }
+.k-folk ul { font-size: .92rem; }
+.k-lista { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; list-style: none; }
+.k-lista button { font: inherit; min-block-size: 40px; padding: .2rem .8rem; border-radius: 8px; border: 1px solid var(--linje); background: var(--yta); color: var(--text); cursor: pointer; }
+.k-lista span { color: var(--dov); font-variant-numeric: tabular-nums; margin-inline-start: .3rem; }
+@media (width < 640px) {
+  .k-panel { inset-block: auto .5rem; inset-inline: .5rem; inline-size: auto; max-block-size: 62%; }
+  .k-chip span { padding-inline: .6rem; font-size: .86rem; }
+  #karta { block-size: 64dvh; }
+}
