@@ -64,3 +64,8 @@ kan avslöja gemensamma anor.
 - **Återvändare** syns snabbast i folkräkningarna: barn med födelseort i Amerika och inflyttningsår därifrån (tydligast 1930).
 - Rootsweb-sidan `~gwgustaf/emig_ut` (utflyttningslängder där Jönköpings, Kalmar och Östergötlands län möts) svarar 403 på
   automatisk hämtning. Användaren kan öppna den i sin webbläsare.
+
+## Länsmuseernas fotosamlingar
+Bildtexter kan bygga på uppgifter från släkten själv och innehålla yrke, hus, barn och Amerikaresor. Sök på gårdsnamn + ort eller på
+personnamn. Jämtland: Jamtli, `https://jlm.kulturhotell.se` (bryter anslutningen vid automatisk hämtning; användaren öppnar själv).
+Västerbotten: `samlingar.vbm.se`. Övriga: `digitaltmuseum.se`. En bildtext är sekundär källa: `att verifiera`.
