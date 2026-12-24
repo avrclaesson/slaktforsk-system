@@ -27,7 +27,7 @@ gren: `farfar`, `farmor`, `morfar`, `mormor`) och `sarskilda_kallor` (lista med 
 id: karl
 namn: Karl Johan Andersson          # namnet enligt källan, inte släktens version
 kon: M                            # M | F
-tilltal: Kalle                     # valfritt
+tilltal: Johan                    # valfritt; fetstil om det ingår i namnet, annars inom parentes
 fodd_namn: Nilsson                # flicknamn, valfritt
 andra_namn: [Carl Johan (stavning i SvB 1950)]
 levande: false                    # true | false | okänt  (okänt + född < 100 år sedan = levande)

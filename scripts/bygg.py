@@ -161,7 +161,7 @@ class Bygg:
         p = self.P[pid]
         up = "../" * (djup - 1) if djup else "personer/"
         href = f"{up}{pid}.html" if djup else f"personer/{pid}.html"
-        return f'<a href="{href}">{E(self.s.visningsnamn(p))}</a>'
+        return f'<a href="{href}">{self.s.visningsnamn_html(p)}</a>'
 
     def kallor_html(self, ids, djup=1):
         if not ids:
@@ -221,6 +221,7 @@ class Bygg:
             ut.append({
                 "id": pid, "kon": p["kon"],
                 "namn": "Levande person" if dold else self.s.visningsnamn(p),
+                "namn_html": "Levande person" if dold else self.s.visningsnamn_html(p),
                 "relation": p["_relation"], "gren": p["_gren"],
                 "ar": "" if dold else self.ar(p),
                 "ort": "" if dold else p.get("ort", ""),
@@ -305,7 +306,7 @@ class Bygg:
             f, uppsk = ar.get(pid, (None, True))
             d = artal((p.get("dod") or {}).get("datum")) or artal((p.get("begravd") or {}).get("datum"))
             slut = d or (None if f is None else dt.date.today().year if self.s.ar_levande(p) else f + 75)
-            personer[pid] = {"namn": self.s.visningsnamn(p), "gren": p["_gren"], "rel": p["_relation"], "ar": self.ar(p),
+            personer[pid] = {"namn": self.s.visningsnamn(p), "namn_html": self.s.visningsnamn_html(p), "gren": p["_gren"], "rel": p["_relation"], "ar": self.ar(p),
                              "f": f, "d": slut, "uppsk": uppsk, "hem": hem[pid],
                              "sida": f"personer/{pid}.html"}
         flyttar = []
@@ -486,10 +487,11 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
         ovriga = self.kallor_html(p.get("kallor")) if p.get("kallor") else ""
         foton = "".join(f'<img class="foto" src="../bilder/{E(b)}" alt="{E(p["namn"])}" loading="lazy">'
                         for b in self.foton(p))
+        tilltal = f'<p class="dov">Tilltalsnamn: {E(p["tilltal"])}</p>\n' if p.get("tilltal") else ""
         inner = f"""<p class="etikett"><span class="gren {E(p['_gren'])}"></span>{E(p['_relation'])}
 {f' · generation {p["_generation"]}' if p.get('_generation') else ''}</p>
-<h1>{E(self.s.visningsnamn(p))}</h1>
-<p>{mark(self.s.konfidens(p))}</p>
+<h1>{self.s.visningsnamn_html(p)}</h1>
+{tilltal}<p>{mark(self.s.konfidens(p))}</p>
 {foton}
 {fakta}
 <div class="fakta-grid" style="margin-top:1.5rem">

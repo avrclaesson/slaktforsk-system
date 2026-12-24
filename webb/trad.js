@@ -9,6 +9,7 @@
   let senasteKort = null;
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // namn_html är redan säker HTML från bygg.py, med tilltalsnamnet i fetstil.
   const klass = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "-");
 
   const data = D.personer.map(p => ({
@@ -23,7 +24,7 @@
     return `<div class="card-inner kort ${klass(p.gren)} ${p.platshallare ? "platshallare" : ""}">
       <span class="k-konf ${klass(p.konfidens)}" title="${esc(p.konfidens)}"></span>
       <div class="k-rel">${esc(p.relation)}</div>
-      <div class="k-namn">${esc(p.namn)}</div>
+      <div class="k-namn">${p.namn_html}</div>
       ${info ? `<div class="k-info">${esc(info)}</div>` : ""}
     </div>`;
   }
@@ -32,7 +33,7 @@
     const p = BY[id];
     if (!p) return;
     const namnLank = x => BY[x] && !BY[x].platshallare
-      ? `<a href="#" data-person="${esc(x)}">${esc(BY[x].namn)}</a>` : esc(BY[x] ? BY[x].namn : x);
+      ? `<a href="#" data-person="${esc(x)}">${BY[x].namn_html}</a>` : esc(BY[x] ? BY[x].namn : x);
     const vigsel = (p.vigsel || []).map(v => [v.datum, v.med ? "med " + (BY[v.med] ? BY[v.med].namn : v.med) : ""]
       .filter(Boolean).join(" ")).join("; ");
     const rader = [["Tilltal", p.tilltal], ["Född som", p.fodd_namn], ["Född", p.fodd], ["Vigsel", vigsel],
@@ -48,7 +49,7 @@
     const fr = (p.fragor || []).map(f => `<li><a href="fragor.html#${esc(f.id)}">${esc(f.fraga)}</a></li>`).join("");
     panelInnehall.innerHTML = `
       <div class="etikett"><span class="gren ${klass(p.gren)}"></span>${esc(p.relation)}</div>
-      <h2 id="info-rubrik" tabindex="-1">${esc(p.namn)}</h2>
+      <h2 id="info-rubrik" tabindex="-1">${p.namn_html}</h2>
       ${rader ? `<dl>${rader}</dl>` : ""}
       ${p.sammanfattning ? `<p>${esc(p.sammanfattning)}</p>` : ""}
       ${liv ? `<p class="etikett">Livshistoria</p><ul class="liv">${liv}</ul>` : ""}

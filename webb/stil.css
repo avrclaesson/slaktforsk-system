@@ -117,6 +117,9 @@ td.tal-kol { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .f3 .card .kort.platshallare { border-style: dashed; opacity: .75; }
 .f3 .card-main .kort { box-shadow: 0 0 0 3px var(--lank); }
 .kort .k-namn { font-weight: 700; font-size: .92rem; line-height: 1.25; }
+/* Tilltalsnamnet i fetstil; övriga namn i normal vikt även i rubriker och kort. */
+.har-tilltal { font-weight: 400; }
+.har-tilltal b { font-weight: 800; }
 .kort .k-info { font-size: .8rem; color: var(--dov); }
 .kort .k-rel { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--dov); font-weight: 700; }
 .kort .k-konf { float: inline-end; inline-size: .65rem; block-size: .65rem; border-radius: 50%; margin-block-start: .2rem; }

@@ -156,7 +156,7 @@
       if (!per.length) return "";
       return (ids.length > 1 ? `<h3>${esc(PL[id].namn)}</h3>` : "") + `<ul class="k-folk">${per.map(([p, l]) => {
         const q = PE[p];
-        return `<li><a href="${esc(q.sida)}"><span class="gren ${esc(q.gren)}"></span>${esc(q.namn)}</a>
+        return `<li><a href="${esc(q.sida)}"><span class="gren ${esc(q.gren)}"></span>${q.namn_html}</a>
           <span class="dov">${esc([q.rel, q.ar].filter(Boolean).join(" · "))}</span>
           <ul>${l.sort((a, b) => (a.ar ?? 0) - (b.ar ?? 0)).map(x =>
             `<li>${esc(x.typ)}${x.datum ? " " + esc(x.datum) : ""}${x.ort !== PL[id].namn ? `, ${esc(x.ort)}` : ""}${
@@ -259,7 +259,7 @@
     $("k-text").hidden = !f;
     if (f) $("k-text").innerHTML = `<p class="k-tar">${esc(f.datum)}</p><h3>${esc(f.titel)}</h3><p>${esc(f.text)}</p>
       <p class="k-tfot">${f.konf !== "bekräftad" ? `<span class="mark ${f.konf === "osäker" ? "osaker" : "att-verifiera"}">${esc(f.konf)}</span>` : ""}
-      ${f.personer.map(p => `<a href="${esc(PE[p].sida)}"><span class="gren ${esc(PE[p].gren)}"></span>${esc(PE[p].namn)}</a>`).join("")}</p>`;
+      ${f.personer.map(p => `<a href="${esc(PE[p].sida)}"><span class="gren ${esc(PE[p].gren)}"></span>${PE[p].namn_html}</a>`).join("")}</p>`;
     ritaResa();
   }
   function ritaResa() {

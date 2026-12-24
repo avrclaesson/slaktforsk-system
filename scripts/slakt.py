@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as _dt
+import html
 import pathlib
 import re
 
@@ -209,9 +210,24 @@ class Slakt:
         return ar >= _dt.date.today().year - LEVANDE_GRANS_AR
 
     # ------------------------------------------------------------ hjälp
+    @staticmethod
+    def tilltal_i_namn(p):
+        """Var i namnet tilltalsnamnet står, som en regex-träff på helt ord, annars None."""
+        t = p.get("tilltal")
+        return re.search(rf"(?<!\w){re.escape(t)}(?!\w)", p["namn"]) if t else None
+
+    def visningsnamn_html(self, p) -> str:
+        """Som visningsnamn, men säker HTML med tilltalsnamnet i fetstil när det ingår i namnet."""
+        n, m = self.visningsnamn(p), self.tilltal_i_namn(p)
+        if not m:
+            return html.escape(n)
+        return (f'<span class="har-tilltal">{html.escape(n[:m.start()])}<b>{html.escape(m.group())}</b>'
+                f'{html.escape(n[m.end():])}</span>')
+
     def visningsnamn(self, p) -> str:
+        """Namnet som ren text. Tilltalsnamnet skrivs inom parentes bara om det inte redan ingår i namnet."""
         n = p["namn"]
-        if p.get("tilltal"):
+        if p.get("tilltal") and not self.tilltal_i_namn(p):
             n += f" ({p['tilltal']})"
         if p.get("fodd_namn") and p["fodd_namn"] not in p["namn"]:
             n += f", f. {p['fodd_namn']}"
