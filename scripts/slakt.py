@@ -416,7 +416,9 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
         text = " ".join(texter)
         for q in levande:
             ord_ = q["namn"].split()
-            namn = {q["namn"], q.get("tilltal"), f"{ord_[0]} {ord_[-1]}"}
+            namn = {q["namn"], f"{ord_[0]} {ord_[-1]}"}
+            if q.get("tilltal"):  # ett smeknamn räcker ensamt, ett vanligt förnamn bara med efternamnet
+                namn.add(f"{q['tilltal']} {ord_[-1]}" if s.tilltal_i_namn(q) else q["tilltal"])
             if len(ord_) >= 3:
                 namn.add(" ".join(ord_[:2]))
             if any(n and re.search(rf"\b{re.escape(n)}\b", text) for n in namn):
