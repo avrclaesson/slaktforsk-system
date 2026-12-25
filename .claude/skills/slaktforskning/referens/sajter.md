@@ -51,6 +51,12 @@ Jens Lindströms utredning, en sida per person med dop, död, dödsorsak och ano
 bokstav). Fungerar med curl. Få källor är utskrivna, så `att verifiera`. Jämför födelsedagar med andra utredningar: samma dag på två håll
 kan avslöja gemensamma anor.
 
+## stenbanken.com – "Jannes släktsidor" (Tåsjö, Vilhelmina, Åsele, Dorotea, Stensele, Anundsjö, Junsele)
+TNG-databas med byar och datum, ofta till 1600-talet. Fungerar med curl. Hela antavlan på en sida:
+`https://stenbanken.com/tng/ahnentafel.php?personID=<id>&tree=lindh&generations=12`. Hitta id via webbsökning på namn + by.
+Privat sida utan utskrivna källor, så `att verifiera`. Jämför dagarna med gravregistret först för att veta att det är rätt person.
+Samma program (TNG) används av många släktsidor; `ahnentafel.php` och `pedigreetext.php` finns oftast.
+
 ## Koordinater till kartan
 - OpenStreetMaps ortsökning: `https://nominatim.openstreetmap.org/search?q=<ort>, <kommun>&format=json&limit=3`.
   Högst en fråga per sekund, neutral User-Agent, bara ortnamn (aldrig personuppgifter). Kontrollera län och land i svaret:
