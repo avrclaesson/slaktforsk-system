@@ -244,3 +244,16 @@ td.tal-kol { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .k-chip span { padding-inline: .6rem; font-size: .86rem; }
   #karta { block-size: 64dvh; }
 }
+
+/* Källfilter i trädet och största källorna */
+.f3 .card .kort.utanfor { opacity: .22; }
+.kallruta { background: var(--yta); border: 1px solid var(--linje); border-radius: var(--radie); padding: .7rem 1rem; margin-block-end: .8rem; }
+.kallruta[hidden] { display: none; }
+.kallruta p { margin: 0; }
+.kallruta summary { cursor: pointer; color: var(--lank); padding-block: .5rem; }
+.kallruta .k-lista { margin: .3rem 0 0; max-block-size: 40dvh; overflow: auto; }
+.storkallor { display: grid; gap: .9rem; padding: 0; margin: 0; list-style: none; max-inline-size: 46rem; }
+.k-stapel { display: block; block-size: .6rem; margin-block: .25rem; border-radius: 999px; background: var(--yta-2); }
+.k-stapel span { display: block; block-size: 100%; border-radius: inherit; background: var(--lank); }
+.k-rad { font-size: .92rem; font-variant-numeric: tabular-nums; }
+tr:target { outline: 3px solid var(--lank); outline-offset: -3px; }

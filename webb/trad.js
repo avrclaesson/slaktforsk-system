@@ -7,6 +7,9 @@
   const panelInnehall = document.getElementById("info-innehall");
   const val = document.getElementById("centrera");
   let senasteKort = null;
+  const kallval = document.getElementById("kallval");
+  const kallruta = document.getElementById("kallruta");
+  const harKalla = p => !kallval.value || (p.kallor || []).includes(kallval.value);
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // namn_html är redan säker HTML från bygg.py, med tilltalsnamnet i fetstil.
@@ -21,7 +24,7 @@
   function kortHtml(d) {
     const p = d.data.data.p;
     const info = [p.ar, p.ort].filter(Boolean).join(" · ");
-    return `<div class="card-inner kort ${klass(p.gren)} ${p.platshallare ? "platshallare" : ""}">
+    return `<div class="card-inner kort ${klass(p.gren)} ${p.platshallare ? "platshallare" : ""} ${harKalla(p) ? "" : "utanfor"}" data-pid="${esc(p.id)}">
       <span class="k-konf ${klass(p.konfidens)}" title="${esc(p.konfidens)}"></span>
       <div class="k-rel">${esc(p.relation)}</div>
       <div class="k-namn">${p.namn_html}</div>
@@ -108,4 +111,40 @@
     chart.updateTree({});
     visaInfo(val.value, false);
   });
+
+  // Källfilter: kort som inte bygger på den valda källan tonas ner. Trädet hålls helt, så att man ser var källan hör hemma.
+  for (const k of D.kallor || []) {
+    const o = document.createElement("option");
+    o.value = k.id;
+    o.textContent = `${k.kort} (${k.antal})`;
+    kallval.append(o);
+  }
+  function visaKalla() {
+    document.querySelectorAll("#FamilyChart .kort[data-pid]").forEach(e =>
+      e.classList.toggle("utanfor", !harKalla(BY[e.dataset.pid])));
+    const k = (D.kallor || []).find(x => x.id === kallval.value);
+    kallruta.hidden = !k;
+    if (!k) { kallruta.innerHTML = ""; return; }
+    const folk = D.personer.filter(p => p.kallor.includes(k.id)).sort((a, b) => a.sortering - b.sortering);
+    kallruta.innerHTML = `<p><strong>${esc(k.titel)}</strong> <span class="dov">${esc(k.typ)}</span><br>
+      ${k.antal === 1 ? "1 person" : k.antal + " personer"} · ${k.url ? `<a href="${esc(k.url)}" rel="noopener">Öppna källan</a> · ` : ""}<a href="kallor.html#${esc(k.id)}">Detaljer</a></p>
+      <details><summary>Visa personerna</summary><ul class="k-lista">${folk.map(p =>
+        `<li><button type="button" data-person="${esc(p.id)}">${p.namn_html}${p.ar ? `<span>${esc(p.ar)}</span>` : ""}</button></li>`).join("")}</ul></details>`;
+  }
+  kallruta.addEventListener("click", e => {
+    const x = e.target.closest("button[data-person]")?.dataset.person;
+    if (!x) return;
+    val.value = x;
+    chart.updateMainId(x);
+    chart.updateTree({});
+    visaInfo(x);
+    document.querySelector(".trad-yta").scrollIntoView({ block: "nearest" });
+  });
+  kallval.addEventListener("change", visaKalla);
+  const franLank = () => {
+    const id = decodeURIComponent((location.hash.match(/^#kalla=(.+)$/) || [])[1] || "");
+    if (id && [...kallval.options].some(o => o.value === id)) { kallval.value = id; visaKalla(); }
+  };
+  window.addEventListener("hashchange", franLank);
+  franLank();
 })();

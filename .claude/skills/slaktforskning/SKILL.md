@@ -80,7 +80,7 @@ resa i ordning), `personer`, `kalla`, `konfidens`. Bara sådant som redan har st
 om något är sägen eller osäkert. Händelser med levande personer visas inte publikt. Lägg till en rad när ett fynd är en bra scen.
 
 ### `data/kallor.yaml`
-`id`, `titel`, `typ`, valfritt `url`, `referens` (exakt arkivreferens) och `anm`. Typer:
+`id`, `titel`, `typ`, valfritt `url`, `referens` (exakt arkivreferens), `anm` och `kort` (kort namn i trädets källfilter). Typer:
 `personlig` (probandens kännedom om närmaste familj), `primär` (kyrkbok, folkräkning, bouppteckning),
 `register` (index byggt på primärkälla: Sveriges Befolkning, BiS, gravregister), `sekundär`
 (släktböcker, andras träd, artiklar), `ledtråd` (släktens minne). Gör en ny källpost per konkret

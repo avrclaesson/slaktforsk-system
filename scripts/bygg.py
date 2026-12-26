@@ -163,6 +163,22 @@ class Bygg:
         href = f"{up}{pid}.html" if djup else f"personer/{pid}.html"
         return f'<a href="{href}">{self.s.visningsnamn_html(p)}</a>'
 
+    def kallor_for(self, p):
+        """Alla käll-id som någon uppgift om personen hänvisar till."""
+        fakta = [p.get(k) or {} for k in ("fodd", "dod", "begravd", "foraldrar")]
+        fakta += [v for lista in LISTOR for v in p.get(lista) or []]
+        ids = {k for f in fakta for k in f.get("kalla") or []} | set(p.get("kallor") or [])
+        return {k for k in ids if k in self.s.kallor}
+
+    def citerad(self):
+        """{käll-id: {person-id}} för synliga personer."""
+        ut = {k: set() for k in self.s.kallor}
+        for pid, p in self.P.items():
+            if pid not in self.dold:
+                for k in self.kallor_for(p):
+                    ut[k].add(pid)
+        return ut
+
     def kallor_html(self, ids, djup=1):
         if not ids:
             return '<span class="dov">–</span>'
@@ -241,6 +257,7 @@ class Bygg:
                                          "konfidens": f.get("konfidens", "")}
                                         for r, f, v in self.livshistoria(p)],
                 "fragor": fr,
+                "kallor": [] if dold else sorted(self.kallor_for(p)),
                 "sida": "" if dold else f"personer/{pid}.html",
                 "foraldrar": self.s.foraldrar(pid),
                 "barn": p["_barn"], "partner": p["_partner"],
@@ -251,7 +268,12 @@ class Bygg:
             synliga = [p for p in self.P.values() if p["id"] not in self.dold and p["_ana"] and not p.get("platshallare")]
             if synliga:  # annars (t.ex. nytt uppdrag med bara levande) visas probanden anonymt
                 start = min(synliga, key=lambda p: p["_generation"])["id"]
-        return {"start": start, "personer": ut}
+        antal = self.citerad()
+        kallor = [{"id": k, "titel": kk["titel"], "kort": kk.get("kort") or kk["titel"],
+                   "typ": KTYP.get(kk.get("typ"), kk.get("typ", "")), "url": kk.get("url", ""), "antal": len(antal[k])}
+                  for k, kk in self.s.kallor.items() if antal[k]]
+        kallor.sort(key=lambda k: (-k["antal"], k["kort"]))
+        return {"start": start, "personer": ut, "kallor": kallor}
 
     # -------------------------------------------------------- karta.json
     def uppskattade_ar(self):
@@ -403,8 +425,10 @@ Färgpricken visar hur väl personens uppgifter är belagda.</p>
 {tal}
 <div class="trad-verktyg">
   <label for="centrera">Centrera på</label> <select id="centrera"></select>
+  <label for="kallval">Visa källa</label> <select id="kallval"><option value="">Alla källor</option></select>
   <ul class="forklaring" aria-label="Förklaring">{forkl}</ul>
 </div>
+<section id="kallruta" class="kallruta" aria-live="polite" hidden></section>
 <div class="trad-yta">
   <div id="FamilyChart" class="f3" role="application" aria-label="Interaktivt släktträd"></div>
   <aside id="info" class="infopanel" hidden aria-labelledby="info-rubrik">
@@ -527,14 +551,23 @@ Datafil: <code>data/fragor.yaml</code>.</p>"""]
         return sida("Frågor", "\n".join(delar), "fragor.html", 0, self.publik)
 
     def kallsida(self):
-        citerad = {k: set() for k in self.s.kallor}
-        for pid, p in self.P.items():
-            fakta = [p.get(k) or {} for k in ("fodd", "dod", "begravd", "foraldrar")]
-            fakta += [v for lista in LISTOR for v in p.get(lista) or []]
-            ids = {k for f in fakta for k in f.get("kalla") or []} | set(p.get("kallor") or [])
-            for k in ids:
-                if k in citerad and pid not in self.dold:
-                    citerad[k].add(pid)
+        citerad = self.citerad()
+        stora = sorted((k for k in citerad if len(citerad[k]) >= 5 and self.s.kallor[k].get("typ") != "ledtråd"),
+                       key=lambda k: -len(citerad[k]))[:12]
+        topp = ""
+        if stora:
+            mest = len(citerad[stora[0]])
+            li = []
+            for k in stora:
+                kk, n = self.s.kallor[k], len(citerad[k])
+                ut = f' <a href="{E(kk["url"])}" rel="noopener">Öppna källan</a>' if kk.get("url") else ""
+                li.append(f"""<li><strong>{E(kk.get("kort") or kk["titel"])}</strong> <span class="dov">{KTYP.get(kk.get("typ"), E(kk.get("typ", "")))}</span>
+<span class="k-stapel" aria-hidden="true"><span style="inline-size:{100 * n / mest:.0f}%"></span></span>
+<span class="k-rad">{n} personer · <a href="index.html#kalla={E(k)}">Visa i trädet</a> · <a href="#{E(k)}">Detaljer</a>{" ·" + ut if ut else ""}</span></li>""")
+            topp = f"""<h2>Största källorna</h2>
+<p class="ingress">Källorna som flest personer i trädet bygger på.</p>
+<ol class="storkallor">{"".join(li)}</ol>
+<h2>Alla källor</h2>"""
         rader = []
         for k, kk in self.s.kallor.items():
             titel = f'<a href="{E(kk["url"])}" rel="noopener">{E(kk["titel"])}</a>' if kk.get("url") else E(kk["titel"])
@@ -546,6 +579,7 @@ Datafil: <code>data/fragor.yaml</code>.</p>"""]
         inner = f"""<h1>Källor</h1>
 <p class="ingress">Primärkällor och register väger tyngst. Sekundärkällor (släktböcker, andras träd) och
 släktens minne är ledtrådar tills de stämts mot kyrkböcker.</p>
+{topp}
 <div class="tabell" tabindex="0" role="region" aria-labelledby="kallor-rubrik"><table>
 <caption id="kallor-rubrik">{len(self.s.kallor)} källor</caption>
 <thead><tr><th scope="col">Källa</th><th scope="col">Typ</th><th scope="col">Anmärkning</th><th scope="col">Används för</th></tr></thead>
