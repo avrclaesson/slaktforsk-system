@@ -2,7 +2,13 @@
   "mcpServers": {
     "playwright": {
       "command": "bash",
-      "args": ["system/scripts/playwright-mcp.sh"]
+      "args": [
+        "system/scripts/playwright-mcp.sh"
+      ]
+    },
+    "riksarkivet": {
+      "type": "http",
+      "url": "https://riksarkivet-ra-mcp.hf.space/mcp"
     }
   }
 }

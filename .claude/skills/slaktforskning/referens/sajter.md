@@ -32,6 +32,40 @@ användaren klarar kontrollen i det synliga fönstret. Försök aldrig kringgå 
 | hiski.genealogia.fi | Finska kyrkboksutdrag (HisKi) | Nej | Ylitornio/Alatornio för Tornedalen före 1809 |
 | digi.narc.fi / astia.narc.fi | Finska Riksarkivets digitaliserade kyrkböcker | Delvis | Komplement till HisKi |
 
+## Riksarkivets MCP (`mcp__riksarkivet__*`)
+Riksarkivets egen öppna server ([ra-mcp](https://github.com/AI-Riksarkivet/ra-mcp)). Ingen inloggning och ingen robotkontroll. Testad 2026-12-26.
+
+| Verktyg | Vad | När |
+|---|---|---|
+| `dds_search_fodelse`, `_doda`, `_vigsel` | Namnregister över födda, döda och vigda, 1600-tal till 1914/1951/1929 | Bara län med täckning, se nedan |
+| `search_transcribed`, `browse_document` | Fritext i AI-avskrivna handskrifter, mest domstolar på 1600–1700-talen; hela sidans text | Personer, gårdar och brott före husförhören |
+| `search_metadata` | Arkivkatalogen: kyrkoarkiv, serier, volymer och referenskoder | Hitta rätt volym |
+| `rosenberg_search_rosenberg` | Rosenbergs lexikon: byar och gårdar med socken och härad | Identifiera ett gårdsnamn |
+| `tora_search_tora` | Koordinater för historiska bebyggelser | `platser.yaml` |
+| `court_search_*`, `sjomanshus_search_*`, `faltjagare_search_faltjagare`, `specialsok_search_*`, `aktiebolag_search_*`, `search_sbl` | Domboksregister (Västra härad, Medelstad), sjömän, Jämtlands fältjägare, fångar och kurhuspatienter, bolag och styrelser, biografier | När yrke eller ort pekar dit |
+
+**Födda, döda och vigda – täckning per län** (sökning på "Anna" i alla län):
+- God: Blekinge, Kristianstad, Malmöhus, Västernorrland, Jämtland. Det gäller länet, inte varje församling eller år.
+- Delvis: Gotland (döda och vigda, inga födda), Halland (enstaka födda och döda, inga vigda).
+- Inga träffar: övriga län, bland dem Norrbotten, Västerbotten, Kalmar, Stockholm och Göteborg.
+
+Noll träffar där täckning saknas är inget dött spår. Skriv det inte i `provat`.
+
+**Sökteknik**
+- Alla ord måste finnas med. `AND`, `OR` och citerade fraser fungerar inte i `search_transcribed`; gör en sökning per stavning.
+- Använd `ord~1` för felläsningar och `ord*` för ändelser. Pröva gammal stavning.
+- Kyrkoarkiv: sök `"<socken> kyrkoarkiv"` i `search_metadata`, eller serien i `keyword` och socknen i `place`.
+  Husförhörslängder är i regel inte avskrivna; där ger servern bara volymen.
+- TORA söker på byn, inte socknen: "Övertorneå" ger inget, "Matarengi" ger träff.
+- `view_bild` (Bild ID från registret) och `view_document` ger en bildadress. Bildservern har svarat 403 i molnet; be då
+  användaren öppna bilden.
+
+**Som källa:** registret är typ `register` och AI-avskriften en maskinläsning med fel. För in som `att verifiera` tills
+originalbilden är läst. Ange referenskod, sida och Bild ID i `referens`.
+
+**Integritet:** servern är extern. Sök bara på avlidna, och håll `research_context` allmänt ("dödsuppgift i Jämtland, 1800-tal"),
+utan namn på levande eller på uppdragsgivaren.
+
 ## Släktböcker och sekundärkällor för uppdraget
 Står i `data/projekt.yaml` under `sarskilda_kallor`. De är `att verifiera` tills de är belagda.
 
@@ -65,6 +99,7 @@ Ordlista: s. = född, k. = död, o.s. = född som, e. = tidigare/även, Puoliso 
 Makens eller makans föräldrar står i samma tabell. Inga källor är utskrivna, så `att verifiera`.
 
 ## Koordinater till kartan
+- Svenska byar och gårdar: `tora_search_tora` i Riksarkivets MCP. Kontrollera socken och län i svaret.
 - OpenStreetMaps ortsökning: `https://nominatim.openstreetmap.org/search?q=<ort>, <kommun>&format=json&limit=3`.
   Högst en fråga per sekund, neutral User-Agent, bara ortnamn (aldrig personuppgifter). Kontrollera län och land i svaret:
   bynamn finns ofta på flera håll. För socknar, sök "<socken> kyrka". Fungerar även för finska byar.

@@ -46,6 +46,17 @@ På Windows kräver länkarna till skills och agenter att symboliska länkar är
 | `.claude/agents/` | `forskare` (söker i arkiv) och `granskare` (prövar fynd innan de förs in) |
 | `mall/` | Startfiler för ett nytt forskningsrepo – fungerar också som testprojekt |
 
+## Riksarkivets MCP i ett befintligt repo
+
+Nya repon får servern från `mall/`. I ett befintligt repo, efter att submodulen uppdaterats:
+
+```bash
+claude mcp add --transport http --scope project riksarkivet https://riksarkivet-ra-mcp.hf.space/mcp
+```
+
+Kopiera också raderna med `riksarkivet` från `system/mall/.claude/settings.json` till repots
+`.claude/settings.json`. I molnet ska `riksarkivet-ra-mcp.hf.space` finnas bland miljöns tillåtna värdar.
+
 ## Utveckla systemet
 
 Skripten hittar forskningsrepot själva: mappen ovanför `system/`, eller `SLAKTFORSK_PROJEKT` om den

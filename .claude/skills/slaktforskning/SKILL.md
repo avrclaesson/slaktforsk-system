@@ -12,6 +12,7 @@ vem uppdraget gäller, grennamnen och de sekundärkällor som är särskilt vikt
 Referenser (läs vid behov):
 - `referens/metod.md` – namn- och ortslogik, bakåtmetoden, svenska och tornedalska källor.
 - `referens/sajter.md` – sajter, URL-mönster, inloggning och vad som går att nå automatiskt.
+- `referens/sajter.md` → "Riksarkivets MCP" – register, avskrivna domböcker och ortsdata utan webbläsare.
 - `referens/webblasare.md` – att forska med Playwright MCP (webbläsarstyrning).
 
 ## Datamodell

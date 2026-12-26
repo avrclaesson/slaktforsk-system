@@ -23,7 +23,8 @@ Läs skillen `slaktforskning` (datamodell och regler) och dess `referens/` vid b
 
 ## 2. Planera (kort, i chatten)
 2–5 rader: vilken person, vilka källor i vilken ordning, vad som räknas som svar. Kontrollera
-nätverket och spärrarna: Riksarkivet (ALTCHA), Geneanet och Anbytarforum (Cloudflare) kräver att
+nätverket och spärrarna. Pröva först Riksarkivets MCP (`mcp__riksarkivet__*`, ingen inloggning eller
+robotkontroll) om den täcker länet eller källtypen – se `sajter.md`. Riksarkivets webbplats (ALTCHA), Geneanet och Anbytarforum (Cloudflare) kräver att
 användaren klickar i kontrollen i en lokal session. Säg det direkt om det blockerar.
 
 ## 3. Sök – en forskare per gren
@@ -31,7 +32,7 @@ användaren klickar i kontrollen i en lokal session. Säg det direkt om det bloc
 - Frågor i flera grenar: starta en `forskare`-agent per gren och ge den **grenmappen**
   (`grenar/<gren>/`), fråge-id, personernas kända data och vilka källor den ska börja med.
   Agenten läser själv grenens `CLAUDE.md`, `LAGE.md` och `logg.md`.
-- **Bara en agent åt gången får använda webbläsaren**; de andra arbetar med WebSearch/WebFetch
+- **Bara en agent åt gången får använda webbläsaren**; de andra arbetar med Riksarkivets MCP och WebSearch/WebFetch
   (se referens/webblasare.md).
 
 ## 4. Granska
