@@ -34,7 +34,7 @@ KONFIDENS = ("bekräftad", "att verifiera", "osäker")
 GRENAR = ("farfar", "farmor", "morfar", "mormor")
 FAKTA = ("fodd", "dod", "begravd")
 # Listor av daterade uppgifter. bostad/yrke/ekonomi/utbildning bildar personens livshistoria.
-LISTOR = ("vigsel", "bostad", "yrke", "ekonomi", "utbildning")
+LISTOR = ("vigsel", "sambo", "bostad", "yrke", "ekonomi", "utbildning")
 PRECISION = ("exakt", "by", "ort", "socken", "osäker")  # hur noga en plats i platser.yaml är utpekad
 LEVANDE_GRANS_AR = 100  # okänd status + född inom så många år => behandla som levande
 GREN_BAS = {"stam": "Proband och föräldrar", "farfar": "Farfars gren", "farmor": "Farmors gren",
@@ -121,7 +121,7 @@ class Slakt:
                 if b not in P[a]["_partner"]:
                     P[a]["_partner"].append(b)
                     P[b]["_partner"].append(a)
-            for v in p.get("vigsel") or []:
+            for v in (p.get("vigsel") or []) + (p.get("sambo") or []):
                 m = v.get("med")
                 if m in P and m not in p["_partner"]:
                     p["_partner"].append(m)
@@ -362,6 +362,9 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
                 fel.append(f"{pid}.{lista}: ska vara en lista")
                 continue
             fakta += [(f"{lista}[{i}]", v) for i, v in enumerate(v_ or [])]
+        for i, v in enumerate(p.get("sambo") or []):
+            if isinstance(v, dict) and v.get("med") not in P:
+                fel.append(f"{pid}.sambo[{i}]: med pekar på okänt id '{v.get('med')}'")
         for i, e in enumerate(p.get("ekonomi") or []):
             if isinstance(e, dict):
                 for k in ("inkomst", "formogenhet"):

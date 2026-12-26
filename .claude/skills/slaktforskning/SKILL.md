@@ -44,6 +44,7 @@ fodd:    {datum: '1909-11-20', ort: Vimmerby, kalla: [vimmerby-c-1909], konfiden
 dod:     {datum: '1968', ort: Åre, kalla: [...], konfidens: ...}
 begravd: {datum: '1968-06-15', ort: Åre, kalla: [...], konfidens: ...}
 vigsel:  [{datum: '1938-12-04', med: elin, kalla: [...], konfidens: ...}]
+sambo:   [{med: karl, kalla: [...], konfidens: ...}]   # levde ihop utan känd vigsel; räcker hos den ena, datum valfritt
 yrke:    [{datum: '1930', titel: Linjearbetare, arbetsgivare: Televerket, kalla: [...], konfidens: ...}]
 bostad:  [{datum: '1946', adress: Uranus 6, Storgatan 4, forsamling: Skara, ort: Skara, kalla: [...], konfidens: ...}]   # flyttkedja
 ekonomi: [{datum: '1930', inkomst: 5700, formogenhet: 18000, kalla: [...], konfidens: ..., anm: Taxerad inkomst i kr}]

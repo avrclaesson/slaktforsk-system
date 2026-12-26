@@ -303,7 +303,7 @@ class Bygg:
 
     def kart_json(self):
         """Platser, händelser och flyttar mellan generationer. Dolda personer tas inte med alls."""
-        typ_namn = {"fodd": "Född", "dod": "Död", "begravd": "Begravd", "vigsel": "Vigsel", "bostad": "Bosatt",
+        typ_namn = {"fodd": "Född", "dod": "Död", "begravd": "Begravd", "vigsel": "Vigsel", "sambo": "Sambo", "bostad": "Bosatt",
                     "yrke": "Yrke", "ekonomi": "Ekonomi", "utbildning": "Utbildning", "ort": "Hemort"}
         ar = self.uppskattade_ar()
         personer, handelser, hem = {}, [], {}
@@ -483,6 +483,8 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
         for v in p.get("vigsel") or []:
             med = f" med {self.lank(v['med'])}" if v.get("med") else ""
             rad("Vigsel", v, E(visa_datum(v.get("datum"))) + med)
+        for v in p.get("sambo") or []:
+            rad("Sambo", v, " ".join(x for x in [E(visa_datum(v.get("datum"))), self.lank(v["med"])] if x))
         hist = self.livshistoria(p)
         for rubrik, f, v in hist:
             d = visa_datum(f.get("datum"))
