@@ -140,10 +140,20 @@
     visaInfo(x);
     document.querySelector(".trad-yta").scrollIntoView({ block: "nearest" });
   });
-  kallval.addEventListener("change", visaKalla);
+  // Hoppa till den yngsta personen från källan, så att dess gren syns; tillbaka till start när filtret rensas.
+  function valjKalla() {
+    const folk = D.personer.filter(p => kallval.value && p.kallor.includes(kallval.value));
+    const mal = folk.length ? folk.reduce((a, b) => (b.sortering % 1000 < a.sortering % 1000 ? b : a)).id : D.start;
+    panel.hidden = true;
+    val.value = mal;
+    chart.updateMainId(mal);
+    chart.updateTree({});
+    visaKalla();
+  }
+  kallval.addEventListener("change", valjKalla);
   const franLank = () => {
     const id = decodeURIComponent((location.hash.match(/^#kalla=(.+)$/) || [])[1] || "");
-    if (id && [...kallval.options].some(o => o.value === id)) { kallval.value = id; visaKalla(); }
+    if (id && [...kallval.options].some(o => o.value === id)) { kallval.value = id; valjKalla(); }
   };
   window.addEventListener("hashchange", franLank);
   franLank();
