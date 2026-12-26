@@ -25,7 +25,7 @@ gren: `farfar`, `farmor`, `morfar`, `mormor`) och `sarskilda_kallor` (lista med 
 
 ```yaml
 id: karl
-namn: Karl Johan Andersson          # namnet enligt källan, inte släktens version
+namn: Karl Johan Andersson          # namnet enligt källan, inte släktens version. Gård, by och titel hör inte hit: skriv "Olof Jonsson" och lägg byn i ort
 kon: M                            # M | F
 tilltal: Johan                    # valfritt; fetstil om det ingår i namnet, annars inom parentes
 fodd_namn: Nilsson                # flicknamn, valfritt
