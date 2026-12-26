@@ -48,6 +48,12 @@ Riksarkivets egen öppna server ([ra-mcp](https://github.com/AI-Riksarkivet/ra-m
 Rösträttslistorna 1913–14 täcker bara några län. SBL-verktyget ger titel men inte alltid text. Styrelseregistret blandar
 namnar: slå alltid upp bolagets säte och ändamål (`aktiebolag_search_bolag`) innan en träff knyts till en person.
 
+**Rätt kyrkbok direkt:** `search_metadata` med "<socken> kyrkoarkiv" (bläddra med `offset`) ger volym, årtal och bildvisningslänk även
+för socknar som inte är avskrivna. Ge användaren länken till rätt födelse- eller vigselbok i stället för bara volymnamnet.
+"Hovrätternas brottmål" (`search_transcribed` på ett ovanligt släktnamn) är ofta avskrivna för 1800-talet.
+
+**Stockholms stadsarkiv** (sok.stadsarkivet.stockholm.se, Rotemansarkivet) bryter anslutningen från molnet. Sök i användarens webbläsare.
+
 **Bruk och gruvor:** sök bergstingens protokoll med `search_transcribed` (Bergskollegium SE/RA/420013/02 och bergmästarnas
 arkiv). De har årliga arbetarlängder med titlar och släktnamn, medan dop- och vigselregistren ofta bara har förnamn. Så kan
 en "Erik, gruvfogde" få sitt efternamn.
