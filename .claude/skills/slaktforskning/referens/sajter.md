@@ -49,7 +49,23 @@ Riksarkivets egen öppna server ([ra-mcp](https://github.com/AI-Riksarkivet/ra-m
 - Delvis: Gotland (döda och vigda, inga födda), Halland (enstaka födda och döda, inga vigda).
 - Inga träffar: övriga län, bland dem Norrbotten, Västerbotten, Kalmar, Stockholm och Göteborg.
 
-Noll träffar där täckning saknas är inget dött spår. Skriv det inte i `provat`.
+Täckningen skiljer sig mellan församlingar i samma län. Kontrollerat 2026-12-26 (sökning på "Andersson"/"Nils" i födda):
+- God från 1600–1700-talet: Åre, Undersåker, Kall, Mörsil, Sunne; Boteå. Resele och Ådals-Liden har vigda och döda.
+- Inget: Själevad, Anundsjö, Sidensjö, Nätra, Arnäs, Härnösand.
+- Slutåret varierar. Åre har födda till omkring 1880, trots att registret som helhet går till 1914.
+
+Pröva först en vanlig sökning ("Andersson") i församlingen. Noll träffar där täckning saknas är inget dött spår. Skriv det inte i `provat`.
+
+**Födda, döda och vigda – sökteknik**
+- `forsamling` matchar delar av namn: "Lid" (Södermanland) ger Ådals-Liden. Läs alltid län i svaret.
+- Träfflistan är luddig och tar med poster där bara ett av namnen stämmer. Räkna bara rader där barn, far och mor stämmer.
+- Födelseposter saknar ofta by, vigselposter har den för båda. Ta vigseln först (by, titel, "bondeson"), sedan barnen, sedan döda i byn.
+- Sök även bara på byns namn i vigda och döda: det ger alla hushåll och visar om det finns en rival med samma namn.
+- Skriv faderns namn med alla stavningar (Göransson/Jöransson, Per/Pehr/Pär, Märta/Märet). Ställ frågorna en i taget; parallella anrop hänger sig.
+
+**Kungliga brev och präster**
+- Riksregistraturet (`SE/RA/1112.1/B`) och dess register är avskrivna. Präster och tjänstemän syns vid tillsättning, gåva och tvist, ofta med sådant som
+  herdaminnet utelämnar. Sök på latinska kasus: -ius, -io, -ij, -ium. Läs även bilden före och efter.
 
 **Sökteknik**
 - Alla ord måste finnas med. `AND`, `OR` och citerade fraser fungerar inte i `search_transcribed`; gör en sökning per stavning.
