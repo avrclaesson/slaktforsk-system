@@ -57,6 +57,12 @@ TNG-databas med byar och datum, ofta till 1600-talet. Fungerar med curl. Hela an
 Privat sida utan utskrivna källor, så `att verifiera`. Jämför dagarna med gravregistret först för att veta att det är rätt person.
 Samma program (TNG) används av många släktsidor; `ahnentafel.php` och `pedigreetext.php` finns oftast.
 
+## tietonki.fi – släkttabeller för Tornedalen (finska)
+`https://www.tietonki.fi/www/taulut/vaara/index.htm`: över 3 600 tabeller på en sida (10 MB), svenska och finska sidan av älven, 1600–1900-tal.
+Fungerar med curl. Ta bort taggarna, dela på "| Taulu N" och sök på födelsedag i formen `d.m.åååå`; det är säkrare än namn.
+Ordlista: s. = född, k. = död, o.s. = född som, e. = tidigare/även, Puoliso = make/maka, Vihitty = vigd, Vanhemmat = föräldrar, Lapset = barn.
+Makens eller makans föräldrar står i samma tabell. Inga källor är utskrivna, så `att verifiera`.
+
 ## Koordinater till kartan
 - OpenStreetMaps ortsökning: `https://nominatim.openstreetmap.org/search?q=<ort>, <kommun>&format=json&limit=3`.
   Högst en fråga per sekund, neutral User-Agent, bara ortnamn (aldrig personuppgifter). Kontrollera län och land i svaret:
