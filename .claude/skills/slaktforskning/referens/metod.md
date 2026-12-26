@@ -67,6 +67,23 @@ inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräknin
 | F | Död- och begravningsböcker |
 | H | Bouppteckningar (även i häradsrättens arkiv, serie F II) |
 
+## Vilken källa för vilken tid
+| Tid | Börja med | Digitalt |
+|---|---|---|
+| 1880, 1890, 1900, 1910 | Folkräkning | Namnsökbar för hela landet (Riksarkivet) |
+| 1930 | Folkräkning | Namnsökbar för en del län, registrering pågår |
+| 1870 | Folkräkning | Namnsökbar **bara Västerbottens och Norrbottens län** |
+| 1860 | Folkräkning | Namnsökbar **bara Jämtlands län** |
+| Från 1895 | Församlingsböcker | Bilder, sekretessgräns ca 70 år |
+| Ca 1750–1894 | Husförhörslängder + födelse-, vigsel- och dödböcker | Bilder, sällan namnsök. Startår varierar per socken |
+| Från 1686 års kyrkolag | Födelse-, vigsel- och dödböcker, där de är bevarade | Bilder |
+| 1642–1820 | Mantalslängder (central serie, därefter länens) | Bilder för en del, kontrollera per län |
+| 1600–1700-tal | Domböcker | Många AI-avskrivna, fritextsök |
+| 1571 och 1613 | Älvsborgs lösen (skattelängder) | 1613 delvis som bilder |
+
+Statusen kontrollerades 2026-12-26: https://sok.riksarkivet.se/folkrakningar/oversikt-registreringsstatus. Kontrollera länet där **innan** du föreslår en
+sökning i 1860, 1870 eller 1930. Ingen träff i ett oregistrerat län säger ingenting; anteckna det inte som dött spår.
+
 ## Vad varje källa ger (för livshistorian)
 | Källa | Bostad | Yrke | Ekonomi | Utbildning | Övrigt |
 |---|---|---|---|---|---|
