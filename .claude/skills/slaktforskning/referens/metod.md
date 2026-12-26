@@ -77,6 +77,10 @@ inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräknin
 | Bouppteckningar | dödsbostad | titel | **tillgångar, skulder** | – | arvingar |
 | Aktiebolag 1901–1935 (Riksarkivet) | postadress | styrelseroll | aktiekapital | – | bolagets ändamål |
 
+**Folkräkningen 1870** (Riksarkivet, gratis) ger hushåll, yrke, civilstånd och tjänstehjon. "Enskildt undervist" står vid barn i
+skolåldern. "Finne" under Övrigt kan stå vid personer födda i Tornedalen; det betyder inte att de är födda i Finland.
+Syns inte årgången på en skärmdump: be om toppen av posten, där den står.
+
 **Hittar du inte någon i folkräkningen?** Sök maken, fadern eller ett syskon i stället och läs hushållet. Där står personen
 även om namnet är felstavat. Gifta kvinnor kan stå under sitt flicknamn, barn ofta utan efternamn. Tilltalsnamnet kan
 vara stavat annorlunda än i släkten. Sök på födelseår + län med tomt efternamn, och kortade namn med `*`.
