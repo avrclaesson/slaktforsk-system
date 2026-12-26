@@ -44,6 +44,14 @@ Riksarkivets egen öppna server ([ra-mcp](https://github.com/AI-Riksarkivet/ra-m
 | `tora_search_tora` | Koordinater för historiska bebyggelser | `platser.yaml` |
 | `court_search_*`, `sjomanshus_search_*`, `faltjagare_search_faltjagare`, `specialsok_search_*`, `aktiebolag_search_*`, `search_sbl` | Domboksregister (Västra härad, Medelstad), sjömän, Jämtlands fältjägare, fångar och kurhuspatienter, bolag och styrelser, biografier | När yrke eller ort pekar dit |
 
+**Vad smalregistren faktiskt ger** (prövat 2026-12-26): fordonsregistret (`wincars`) har hemort men inga ägarnamn.
+Rösträttslistorna 1913–14 täcker bara några län. SBL-verktyget ger titel men inte alltid text. Styrelseregistret blandar
+namnar: slå alltid upp bolagets säte och ändamål (`aktiebolag_search_bolag`) innan en träff knyts till en person.
+
+**Bruk och gruvor:** sök bergstingens protokoll med `search_transcribed` (Bergskollegium SE/RA/420013/02 och bergmästarnas
+arkiv). De har årliga arbetarlängder med titlar och släktnamn, medan dop- och vigselregistren ofta bara har förnamn. Så kan
+en "Erik, gruvfogde" få sitt efternamn.
+
 **Födda, döda och vigda – täckning per län** (sökning på "Anna" i alla län):
 - God: Blekinge, Kristianstad, Malmöhus, Västernorrland, Jämtland. Det gäller länet, inte varje församling eller år.
 - Delvis: Gotland (döda och vigda, inga födda), Halland (enstaka födda och döda, inga vigda).
