@@ -27,7 +27,7 @@ startas via `system/scripts/playwright-mcp.sh`:
 
 ## Parallellt arbete
 Alla subagenter delar samma webbläsare. Låt därför bara **en** agent i taget använda
-webbläsarverktygen. Parallella agenter kan använda WebSearch/WebFetch för öppna sidor
+webbläsarverktygen. Parallella agenter kan använda Riksarkivets MCP (se sajter.md) och WebSearch/WebFetch för öppna sidor
 (Geneanet-träd, Anbytarforum, artiklar).
 
 ## Effektivitet

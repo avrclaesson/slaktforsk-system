@@ -1,5 +1,8 @@
 {
-  "enabledMcpjsonServers": ["playwright"],
+  "enabledMcpjsonServers": [
+    "playwright",
+    "riksarkivet"
+  ],
   "permissions": {
     "allow": [
       "Bash(python3 system/scripts/kontrollera.py)",
@@ -10,7 +13,28 @@
       "mcp__playwright__browser_snapshot",
       "mcp__playwright__browser_take_screenshot",
       "mcp__playwright__browser_wait_for",
-      "mcp__playwright__browser_tabs"
+      "mcp__playwright__browser_tabs",
+      "mcp__riksarkivet__search_metadata",
+      "mcp__riksarkivet__search_transcribed",
+      "mcp__riksarkivet__browse_document",
+      "mcp__riksarkivet__view_document",
+      "mcp__riksarkivet__view_bild",
+      "mcp__riksarkivet__dds_search_fodelse",
+      "mcp__riksarkivet__dds_search_doda",
+      "mcp__riksarkivet__dds_search_vigsel",
+      "mcp__riksarkivet__tora_search_tora",
+      "mcp__riksarkivet__rosenberg_search_rosenberg",
+      "mcp__riksarkivet__search_sbl",
+      "mcp__riksarkivet__court_search_domboksregister",
+      "mcp__riksarkivet__court_search_medelstad",
+      "mcp__riksarkivet__sjomanshus_search_liggare",
+      "mcp__riksarkivet__sjomanshus_search_matrikel",
+      "mcp__riksarkivet__faltjagare_search_faltjagare",
+      "mcp__riksarkivet__specialsok_search_fangrullor",
+      "mcp__riksarkivet__specialsok_search_kurhuset",
+      "mcp__riksarkivet__aktiebolag_search_bolag",
+      "mcp__riksarkivet__aktiebolag_search_styrelse",
+      "mcp__riksarkivet__search_guides"
     ]
   }
 }

@@ -19,15 +19,15 @@ Har du redan klonat utan `--recurse-submodules`: `git submodule update --init`.
 ## Forska med Claude Code
 
 Öppna repot i Claude Code och skriv `/forska` för att ta nästa prioriterade fråga, eller
-`/forska <fråge-id>` för en specifik. Agenten söker själv med webbläsaren (Microsofts Playwright MCP),
-låter en granskare pröva fynden, för in dem i `data/`, loggar och bygger om sajten.
+`/forska <fråge-id>` för en specifik. Agenten söker själv med webbläsaren (Microsofts Playwright MCP)
+och Riksarkivets öppna MCP-server, låter en granskare pröva fynden, för in dem i `data/`, loggar och bygger om sajten.
 
 **Lokalt (rekommenderat):** webbläsaren öppnas synligt med en beständig profil. Logga in på
 Riksarkivet, ArkivDigital och Geneanet första gången, så finns inloggningen kvar. Riksarkivets
 robotkontroll klickar du i själv. Kräver Node.js.
 
 **I Claude Code i molnet:** webbläsaren körs headless, och arkivsajterna måste läggas till bland
-miljöns tillåtna värdar. Riksarkivets sökning och Geneanet stoppas av robotkontroller där.
+miljöns tillåtna värdar, även `riksarkivet-ra-mcp.hf.space` för Riksarkivets MCP. Riksarkivets sökning på webben och Geneanet stoppas av robotkontroller där.
 
 ## Struktur
 
