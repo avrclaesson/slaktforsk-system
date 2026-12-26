@@ -147,7 +147,8 @@
     panel.hidden = true;
     val.value = mal;
     chart.updateMainId(mal);
-    chart.updateTree({});
+    // På smala skärmar blir hela trädet oläsligt litet: zooma in på personen i stället.
+    chart.updateTree(folk.length && innerWidth < 640 ? { tree_position: "main_to_middle", scale: .7 } : {});
     visaKalla();
   }
   kallval.addEventListener("change", valjKalla);
