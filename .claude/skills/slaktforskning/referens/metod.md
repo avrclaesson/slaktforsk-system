@@ -40,7 +40,11 @@ inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräknin
   sig på en gård (t.ex. Niemi → Niemi-Kangas). "e." betyder "eller" (alias).
 
 - **Latinska släktnamn** på -ius, -ander, -enius (kvinnor: -ia, t.ex. Fabricia) tyder på en prästsläkt. Sök då
-  i stiftets **herdaminne** innan du går till kyrkböckerna; det kan ge flera generationer på en gång.
+  i stiftets **herdaminne** innan du går till kyrkböckerna; det kan ge flera generationer på en gång. Sök sedan på en ingift
+  person längst bak i linjen ("NAMN antavla"): någon annan kan redan ha utrett samma anor, fast för en helt annan ättling.
+- **Medeltida släktböcker** (t.ex. Johan Bures om Bureätten): led som också syns i skattelängder från 1539 och framåt är `att verifiera`. Äldre led
+  bygger på muntlig tradition; skriv det i anteckningen. Legendfigurer läggs inte in som personer. En lång linje är inte säkrare än sin svagaste länk:
+  peka ut den när linjen redovisas.
 
 ## Orter och församlingar
 - **Sjukhusfödslar** skrevs i moderns **hemförsamling**, inte där lasarettet låg.
