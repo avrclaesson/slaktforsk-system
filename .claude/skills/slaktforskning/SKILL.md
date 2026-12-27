@@ -89,9 +89,14 @@ Varje händelse pekar då på sitt kapitel med `kapitel: <id>`. Händelser med `
 
 ### `data/bilder.yaml` (bildregister, valfritt)
 Foton från museer och andra: `id`, `titel` (vad bilden visar), `upphov` (fotograf och museum), `licens`, `url` (museets sida), `fil` (i `bilder/`),
-`datum`, `personer`, `anm`. Utan `fil` visas bara en länk, t.ex. när museet spärrar nedladdning. Bilderna visas på sidan Bilder, på personsidorna
+`datum` (när fotot togs) eller `taget` i fritext ("på 1890-talet", "1915–1916"), `personer`, `gren`, `anm`. Utan `fil` visas bara en länk, t.ex. när museet spärrar nedladdning. Bilderna visas på sidan Bilder, på personsidorna
 och i filmen (`bild: <id>` på en händelse). Skriv i titeln om en plats är fotograferad långt efter händelsen. Koppla bara en person till en bild när
 bildtexten eller släkten pekar ut personen; annars är det en öppen fråga.
+Sidan Bilder visar grenens färg och klickbara personer med släktskap räknat från närmaste far- eller morförälder ("Karins morfars bror"). En platsbild utan `personer` får dem från händelsen i filmen som använder bilden.
+Skriv i `anm` vad bilden visar, utifrån museets beskrivning: vilka som står var, platsen och vem som lämnat uppgifterna. Tiden visas först; saknas den står
+"Året är inte känt". Säg när dateringen är museets uppskattning.
+Skriv alltid `skal` på en platsbild: en mening om vem i släkten som hör ihop med platsen ("Karins pappa Johan föddes här"), utan namn på
+levande. Saknas `skal` visas filmens händelse i stället. Används bilden inte i filmen anger du även `gren` (`farfar`/`farmor`/`morfar`/`mormor`, eller en lista).
 
 ### `data/kallor.yaml`
 `id`, `titel`, `typ`, valfritt `url`, `referens` (exakt arkivreferens), `anm` och `kort` (kort namn i trädets källfilter). Typer:

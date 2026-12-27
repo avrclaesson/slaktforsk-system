@@ -148,6 +148,13 @@ class Bygg:
         self.kpi = kpi.las()
         # bilder i registret (data/bilder.yaml); bilder med en dold person tas inte med
         self.register = [b for b in self.s.bilder if not self.dold & set(b.get("personer") or [])]
+        # bilder utan namngivna personer får taggar från filmens händelser (data/handelser.yaml)
+        self.bildtaggar, self.bildskal = {}, {}
+        for h in self.s.handelser:
+            if h.get("bild") and not self.dold & set(h.get("personer") or []):
+                self.bildskal.setdefault(h["bild"], []).append(h)
+                l = self.bildtaggar.setdefault(h["bild"], [])
+                l += [x for x in h.get("personer") or [] if x not in l]
         registrerade = {b["fil"] for b in self.s.bilder if b.get("fil")}
         self.dolda_filer = registrerade - {b["fil"] for b in self.register if b.get("fil")}
         bdir = ROT / "bilder"
@@ -202,17 +209,46 @@ class Bygg:
     def foton(self, p):
         return self.bilder.get(slug(p["namn"]), []) + self.bilder.get(p["id"], [])
 
+    @staticmethod
+    def bildtid(b):
+        """När fotot togs: fritexten i `taget`, annars `datum`."""
+        return b.get("taget") or (visa_datum(b["datum"]) if b.get("datum") else "")
+
     def bild_html(self, b, djup=1, personer=False):
         """Bild med bildtext, fotograf, museum och licens. Utan fil: en länk till museets sida."""
         up = "../" * djup
         ruta = (f'<img src="{up}bilder/{E(b["fil"])}" alt="{E(b["titel"])}" loading="lazy">' if b.get("fil")
                 else f'<a class="extern" href="{E(b["url"])}">Öppna bilden på museets sida</a>')
-        rad = " · ".join(E(str(x)) for x in (b.get("datum") and visa_datum(b["datum"]), b["upphov"], b["licens"]) if x)
+        rad = " · ".join(E(str(x)) for x in (b["upphov"], b["licens"]) if x)
         kalla = f' · <a href="{E(b["url"])}">Originalet</a>' if b.get("fil") and b.get("url") else ""
-        vilka = ", ".join(self.lank(x, djup) for x in b.get("personer") or []) if personer else ""
-        anm = f'<p>{E(b["anm"])}</p>' if b.get("anm") else ""
-        return (f'<figure class="bild">{ruta}<figcaption><strong>{E(b["titel"])}</strong>{anm}'
-                f'{f"<p>{vilka}</p>" if vilka else ""}<small>{rad}{kalla}</small></figcaption></figure>')
+        tid = self.bildtid(b)
+        anm = f'<p class="nar">{E("Taget " + tid if tid else "Året är inte känt")}</p>' + (f'<p>{E(b["anm"])}</p>' if b.get("anm") else "")
+        band = etikett = taggar = ""
+        if personer:
+            grenar = self.bildgrenar(b)
+            if grenar:
+                band = f'<div class="grenband">{"".join(f"""<span class="gren {g}"></span>""" for g in grenar)}</div>'
+                etikett = f'<p class="etikett">{" och ".join(E(GREN_NAMN[g]) for g in grenar)}</p>'
+            if not b.get("personer"):
+                skal = [b["skal"]] if b.get("skal") else [
+                    f'{visa_datum(h["datum"])}: {h["titel"]}. {h["text"].strip()}' for h in self.bildskal.get(b["id"], [])]
+                if skal:
+                    anm += '<p class="taggrubrik">Därför är bilden med</p>' + "".join(f"<p>{E(x)}</p>" for x in skal)
+            vilka = [x for x in b.get("personer") or self.bildtaggar.get(b["id"], []) if x not in self.dold]
+            if vilka:
+                lista = "".join(f'<li><a href="{up}personer/{x}.html"><span class="gren {E(self.P[x]["_gren"])}"></span>'
+                                f'{self.s.visningsnamn_html(self.P[x])}<span class="vem">{E(self.s.slaktskap(x, self.dold))}</span></a></li>' for x in vilka)
+                taggar = f'<p class="taggrubrik">{"På bilden" if b.get("personer") else "Släktkoppling"}</p><ul class="taggar">{lista}</ul>'
+        return (f'<figure class="bild">{band}{ruta}<figcaption>{etikett}<strong>{E(b["titel"])}</strong>{anm}'
+                f'{taggar}<small>{rad}{kalla}</small></figcaption></figure>')
+
+    def bildgrenar(self, b):
+        """Bildens grenar: fältet gren, annars grenarna för personerna på bilden eller i filmens händelse."""
+        egen = b.get("gren") or []
+        if egen:
+            return [egen] if isinstance(egen, str) else list(egen)
+        har = {self.P[x]["_gren"] for x in b.get("personer") or self.bildtaggar.get(b["id"], []) if x not in self.dold}
+        return [g for g in GRENAR if g in har]
 
     def bildsida(self):
         slakt = [b for b in self.register if b.get("personer")]
@@ -220,7 +256,8 @@ class Bygg:
         delar = "".join(f'<h2>{r}</h2><div class="bilder">{"".join(self.bild_html(b, 0, True) for b in l)}</div>'
                         for r, l in (("Människor och hem", slakt), ("Platser i släktens historia", ovr)) if l)
         return sida("Bilder", f"""<h1>Bilder</h1>
-<p>Foton ur museernas samlingar. Platsbilderna är ofta tagna långt efter händelserna; årtalet står vid bilden när det är känt.</p>
+<p>Foton ur museernas samlingar. Platsbilderna är ofta tagna långt efter händelserna; under titeln står när fotot togs.
+Färgen visar vilken gren bilden hör till, och namnen leder till personernas sidor. Under namnet står hur personen är släkt.</p>
 {delar}""", "bilder.html", 0, self.publik)
 
     def sortering(self, p):
@@ -340,7 +377,7 @@ class Bygg:
             return {"namn_html": self.s.visningsnamn_html(p), "kort": f"{tilltal} {ord_[-1]}", "sida": f"personer/{x}.html", "gren": p["_gren"], "gen": p["_generation"]}
 
         bilder = {b["id"]: {"fil": f'bilder/{b["fil"]}', "titel": b["titel"], "rad": " · ".join(str(x) for x in (
-                  b.get("datum") and visa_datum(b["datum"]), b["upphov"], b["licens"]) if x)} for b in self.register if b.get("fil")}
+                  self.bildtid(b), b["upphov"], b["licens"]) if x)} for b in self.register if b.get("fil")}
         handelser = [{"typ": "handelse", "bild": bilder.get(h.get("bild")), "kap": h.get("kapitel"), "ar": artal(h["datum"]), "datum": visa_datum(h["datum"]),
                       "titel": h["titel"], "text": h["text"].strip(), "platser": h.get("platser") or [],
                       "personer": [x for x in h.get("personer") or [] if x in pa_kartan],

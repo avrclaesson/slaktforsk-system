@@ -191,6 +191,46 @@ class Slakt:
                 p["_gren"] = "övrigt"
                 p["_generation"] = None
 
+    def slaktskap(self, pid, dolda=()) -> str:
+        """Kort släktskap räknat från närmaste far- eller morförälder: "Karins mamma", "Karins morfars bror".
+        Långt bort anges antalet led. Går namnet inte att visa används relationen till probanden."""
+        P, p = self.personer, self.personer[pid]
+        ana, bror = p, ""
+        if not p["_ana"]:
+            par = set(self.foraldrar(pid))
+            syskon = [q for q in P.values() if q["_ana"] and q["_vag"] and par & set(self.foraldrar(q["id"]))]
+            if not syskon:
+                return ""
+            ana = min(syskon, key=lambda q: q["_generation"])
+            bror = ("halv" if par != set(self.foraldrar(ana["id"])) else "") + ("bror" if p.get("kon") == "M" else "syster")
+        vag = ana["_vag"]
+        if len(vag) < 2:
+            return p["_relation"]
+        x = self.proband
+        for roll in vag[:2]:
+            x = P[x]["foraldrar"][roll]
+        if len(vag) == 2 and not bror:
+            x = self.proband
+        if x in dolda or P[x].get("platshallare"):
+            return p["_relation"]
+        namn = P[x].get("tilltal") or P[x]["namn"].split()[0]
+        vems = namn if namn[-1] in "sxz" else namn + "s"
+        rest = vag if x == self.proband else vag[2:]
+        if not rest:
+            return f"{vems} {bror}"
+        if len(rest) == 1:
+            if bror in ("bror", "syster"):
+                return f"{vems} " + {("far", "bror"): "farbror", ("far", "syster"): "faster",
+                                     ("mor", "bror"): "morbror", ("mor", "syster"): "moster"}[rest[0], bror]
+            foralder = {"far": "pappa", "mor": "mamma"}[rest[0]]
+            return f"{vems} {foralder}" + (f"s {bror}" if bror else "")
+        if len(rest) > 5:
+            sida = {"far": "pappans", "mor": "mammans"}[rest[0]]
+            vem = f"Syskon till en ana till {namn}" if bror else f"{'Anfader' if p.get('kon') == 'M' else 'Anmoder'} till {namn}"
+            return f"{vem}, {len(rest)} led bakåt på {sida} sida"
+        r = relationsnamn(rest)
+        return f"{vems} {r[0].lower()}{r[1:]}" + (f"s {bror}" if bror else "")
+
     def _alla_vagar(self, pid, vag):
         """Alla vägar från probanden till varje ana, som listor av id. Mer än en väg betyder anförlust."""
         vag = vag + [pid]
@@ -471,7 +511,7 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
                                     for f in ("titel", "text", "slut") if isinstance(x.get(f), str))
     for b in s.bilder:
         if not any(x in P and s.ar_levande(P[x]) for x in b.get("personer") or []):
-            fritext[f"bilder.yaml, {b.get('id')}"] = f"{b.get('titel')} {b.get('anm') or ''}"
+            fritext[f"bilder.yaml, {b.get('id')}"] = f"{b.get('titel')} {b.get('anm') or ''} {b.get('skal') or ''}"
     for pid, text in fritext.items():
         for q in levande:
             ord_ = q["namn"].split()
@@ -544,6 +584,9 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
         for x in b.get("personer") or []:
             if x not in P:
                 fel.append(f"{var}: okänd person '{x}'")
+        for g in [b["gren"]] if isinstance(b.get("gren"), str) else b.get("gren") or []:
+            if g not in GRENAR:
+                fel.append(f"{var}: okänd gren '{g}' (använd {', '.join(GRENAR)})")
     # filmens kapitel
     kapitel = s.film.get("kapitel") or []
     kap_id = [k.get("id") for k in kapitel]

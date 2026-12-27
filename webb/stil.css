@@ -101,6 +101,12 @@ td.tal-kol { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bild img { display: block; inline-size: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #1b1b1b; }
 .bild .extern { display: grid; place-items: center; min-block-size: 5rem; padding: 1rem; text-align: center; font-weight: 600; border-block-end: 1px solid var(--linje); }
 .bild figcaption { padding: .7rem .9rem; overflow-wrap: anywhere; } .bild figcaption p { margin: .3rem 0; } .bild small { display: block; margin-block-start: .3rem; color: var(--dov); }
+.grenband { display: flex; block-size: .45rem; } .grenband .gren { flex: 1; block-size: auto; margin: 0; border-radius: 0; }
+.bild .etikett { margin: 0 0 .15rem; } .bild figcaption .nar { font-weight: 600; color: var(--dov); } .bild .taggrubrik { margin: .6rem 0 .25rem; font-size: .8rem; color: var(--dov); }
+.taggar { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+.taggar a { display: inline-block; padding: .25rem .7rem .3rem; border: 1px solid var(--linje); border-radius: .7rem; font-size: .88rem; line-height: 1.3; text-decoration: none; }
+.taggar .vem { display: block; font-size: .8rem; color: var(--dov); } .taggar .vem:empty { display: none; }
+.taggar a:hover, .taggar a:focus-visible { border-color: currentColor; }
 .foto { max-inline-size: 100%; border-radius: var(--radie); }
 
 /* träd */
