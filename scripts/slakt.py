@@ -195,8 +195,6 @@ class Slakt:
 
     # ------------------------------------------------------------ integritet
     def ar_levande(self, p) -> bool:
-        if p.get("platshallare"):
-            return False
         lev = p.get("levande", "okänt")
         if lev is True:
             return True
@@ -205,9 +203,39 @@ class Slakt:
         if p.get("dod") or p.get("begravd"):
             return False
         ar = artal((p.get("fodd") or {}).get("datum"))
+        if ar is None and p.get("platshallare"):
+            ar = self._senast_fodd(p["id"])
         if ar is None:
             return True
         return ar >= _dt.date.today().year - LEVANDE_GRANS_AR
+
+    def _senast_fodd(self, pid, sedda=frozenset()) -> int | None:
+        """Senaste rimliga födelseår: det egna, annars 15 år före äldsta barnet. En okänd förälder till en
+        levande person räknas därför som levande, men inte en okänd ana på 1700-talet."""
+        p = self.personer[pid]
+        ar = artal((p.get("fodd") or {}).get("datum"))
+        if ar is not None or pid in sedda:
+            return ar
+        barn = [a for b in p["_barn"] if (a := self._senast_fodd(b, sedda | {pid})) is not None]
+        if barn:
+            return min(barn) - 15
+        return _dt.date.today().year if p.get("levande") is True else None
+
+    def namner_levande(self, text: str) -> list[str]:
+        """Id för de levande personer som nämns vid namn i en fritext."""
+        ut = []
+        for q in self.personer.values():
+            ord_ = (q.get("namn") or "").split()
+            if not ord_ or not self.ar_levande(q) or (q.get("platshallare") and len(ord_) < 2):
+                continue
+            namn = {q["namn"], f"{ord_[0]} {ord_[-1]}"}
+            if q.get("tilltal"):  # ett smeknamn räcker ensamt, ett vanligt förnamn bara med efternamnet
+                namn.add(f"{q['tilltal']} {ord_[-1]}" if self.tilltal_i_namn(q) else q["tilltal"])
+            if len(ord_) >= 3:
+                namn.add(" ".join(ord_[:2]))
+            if any(re.search(rf"\b{re.escape(n)}\b", text) for n in namn):
+                ut.append(q["id"])
+        return ut
 
     # ------------------------------------------------------------ hjälp
     @staticmethod
@@ -409,23 +437,27 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
         if p["_vag"] is None and p["_relation"] == "Släkting":
             varn.append(f"{pid}: är inte kopplad till probanden")
     # fritext hos personer som visas publikt får inte nämna levande personer
-    levande = [q for q in P.values() if s.ar_levande(q)]
+    levande = {pid for pid, p in P.items() if s.ar_levande(p)}
+    synliga_kallor = set()
     for pid, p in P.items():
-        if s.ar_levande(p):
+        if pid in levande:
             continue
+        synliga_kallor |= {k for f in [p.get(k) or {} for k in FAKTA + ("foraldrar",)]
+                           + [v for lista in LISTOR for v in p.get(lista) or []] for k in f.get("kalla") or []}
+        synliga_kallor |= set(p.get("kallor") or [])
         texter = [p.get("anteckning") or ""] + [str((p.get(k) or {}).get("anm", "")) for k in FAKTA]
         texter += [str((p.get("foraldrar") or {}).get("anm", ""))]
         texter += [str(v.get("anm", "")) for lista in LISTOR for v in p.get(lista) or []]
-        text = " ".join(texter)
-        for q in levande:
-            ord_ = q["namn"].split()
-            namn = {q["namn"], f"{ord_[0]} {ord_[-1]}"}
-            if q.get("tilltal"):  # ett smeknamn räcker ensamt, ett vanligt förnamn bara med efternamnet
-                namn.add(f"{q['tilltal']} {ord_[-1]}" if s.tilltal_i_namn(q) else q["tilltal"])
-            if len(ord_) >= 3:
-                namn.add(" ".join(ord_[:2]))
-            if any(n and re.search(rf"\b{re.escape(n)}\b", text) for n in namn):
-                varn.append(f"{pid}: fritexten nämner {q['id']}, som räknas som levande (syns i publik version)")
+        for q in s.namner_levande(" ".join(texter)):
+            varn.append(f"{pid}: fritexten nämner {q}, som räknas som levande (syns i publik version)")
+    ovrigt = [(f"källa {k}", s.kallor[k], ("titel", "kort", "referens", "anm")) for k in s.kallor if k in synliga_kallor]
+    ovrigt += [(f"händelse {h.get('titel')}", h, ("titel", "text")) for h in s.handelser
+               if not levande & set(h.get("personer") or [])]
+    ovrigt += [(f"plats {x.get('id')}", x, ("namn", "anm")) for x in s.platser or []]
+    ovrigt.append(("projekt.yaml", s.projekt, ("publik_titel", "publik_beskrivning")))
+    for var, post, falt in ovrigt:
+        for q in s.namner_levande(" ".join(str(post.get(k) or "") for k in falt)):
+            varn.append(f"{var}: texten nämner {q}, som räknas som levande (syns i publik version)")
     # platsregistret för kartan
     if s.platser is not None:
         sedda, namnagare = set(), {}

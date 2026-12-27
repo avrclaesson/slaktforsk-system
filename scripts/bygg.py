@@ -24,6 +24,9 @@ E = html.escape
 PROJEKT = las_projekt()
 SAJT_TITEL = E(PROJEKT["titel"])
 BESKRIVNING = E(PROJEKT["beskrivning"].strip())
+# titel och beskrivning namnger ofta probanden och uppdragsgivaren, så den publika sajten har egna fält
+PUBLIK_TITEL = E(PROJEKT.get("publik_titel") or "Släktforskning")
+PUBLIK_BESKRIVNING = E((PROJEKT.get("publik_beskrivning") or "").strip())
 GREN_NAMN = {g: gren_namn(PROJEKT, g) for g in ("stam",) + GRENAR + ("övrigt",)}
 KTYP = {"personlig": "Egen kännedom", "primär": "Primärkälla", "register": "Register/index",
         "sekundär": "Sekundärkälla", "ledtråd": "Ledtråd"}
@@ -96,6 +99,7 @@ MENY = [("index.html", "Träd"), ("karta.html", "Karta"), ("personer/index.html"
 def sida(titel: str, innehall: str, aktiv: str, djup: int = 0, publik: bool = False,
          bred: bool = False, huvud: str = "") -> str:
     up = "../" * djup
+    sajt = PUBLIK_TITEL if publik else SAJT_TITEL
     meny = []
     for href, namn in MENY:
         if publik and href in ("fragor.html", "grenar.html", "logg.html"):
@@ -109,14 +113,14 @@ def sida(titel: str, innehall: str, aktiv: str, djup: int = 0, publik: bool = Fa
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex, nofollow">
-<title>{E(titel)} – {SAJT_TITEL}</title>
+<title>{E(titel)} – {sajt}</title>
 <meta name="claude:search" content="Släktforskningssajt med ett interaktivt släktträd i fyra grenar, en karta med tidslinje över släktens platser, en sida per person med källor och säkerhetsgrad, öppna forskningsfrågor, källförteckning och forskningslogg. Ett anträd och dataregister för genealogi.">
 <link rel="stylesheet" href="{up}assets/stil.css">
 {huvud}
 </head>
 <body>
 <header class="sidhuvud">
-  <a class="titel" href="{up}index.html">{SAJT_TITEL}</a>
+  <a class="titel" href="{up}index.html">{sajt}</a>
   <nav aria-label="Huvudmeny"><ul>{''.join(meny)}</ul></nav>
 </header>
 <main{' class="bred"' if bred else ''}>
@@ -142,14 +146,23 @@ class Bygg:
         self.publik = publik
         self.P = self.s.personer
         self.dold = {pid for pid, p in self.P.items() if publik and self.s.ar_levande(p)}
+        # dolda personers id kan innehålla namnet, så i publicerade filer får de ett löpnummer
+        self.pubid = {pid: pid for pid in self.P} | {pid: f"levande-{i + 1}" for i, pid in enumerate(sorted(self.dold))}
         self.bilder = {}
+        nycklar = {pid: {pid, slug(p["namn"])} for pid, p in self.P.items()}
+        kanda = set().union(*nycklar.values())
         self.kpi = kpi.las()
         bdir = ROT / "bilder"
         if bdir.exists():
             for f in sorted(bdir.iterdir()):
                 if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
-                    stam = re.sub(r"[-_]?\d+$", "", f.stem.lower())
+                    stam = f.stem.lower()
+                    if stam not in kanda:  # anna-2.jpg hör till anna, men anna_1990.jpg till anna_1990 om hen finns
+                        stam = re.sub(r"[-_]?\d+$", "", stam)
                     self.bilder.setdefault(stam, []).append(f.name)
+        if publik:  # bara foton som säkert hör till en synlig person, aldrig okopplade
+            dolda = set().union(*(nycklar[x] for x in self.dold))
+            self.bilder = {k: v for k, v in self.bilder.items() if k in kanda - dolda}
 
     # -------------------------------------------------------- hjälp
     def namn(self, pid):
@@ -194,7 +207,7 @@ class Bygg:
         return f"{b or '?'}–{d or ''}"
 
     def foton(self, p):
-        return self.bilder.get(slug(p["namn"]), []) + self.bilder.get(p["id"], [])
+        return list(dict.fromkeys(self.bilder.get(slug(p["namn"]), []) + self.bilder.get(p["id"], [])))
 
     def sortering(self, p):
         return (list(GRENAR + ("stam",)).index(p["_gren"]) if p["_gren"] in GRENAR + ("stam",) else 9,
@@ -235,7 +248,7 @@ class Bygg:
             dold = pid in self.dold
             fr = [] if self.publik else [{"id": f["id"], "fraga": f["fraga"]} for f in self.s.fragor_for(pid)]
             ut.append({
-                "id": pid, "kon": p["kon"],
+                "id": self.pubid[pid], "kon": p["kon"],
                 "namn": "Levande person" if dold else self.s.visningsnamn(p),
                 "namn_html": "Levande person" if dold else self.s.visningsnamn_html(p),
                 "relation": p["_relation"], "gren": p["_gren"],
@@ -251,7 +264,7 @@ class Bygg:
                 "fodd_namn": "" if dold else p.get("fodd_namn", ""),
                 "begravd": "" if dold else " ".join(x for x in [visa_datum((p.get("begravd") or {}).get("datum")),
                                                                  (p.get("begravd") or {}).get("ort", "")] if x),
-                "vigsel": [] if dold else [{"datum": visa_datum(v.get("datum")), "med": v.get("med", "")}
+                "vigsel": [] if dold else [{"datum": visa_datum(v.get("datum")), "med": self.pubid.get(v.get("med"), "")}
                                            for v in p.get("vigsel") or []],
                 "liv": [] if dold else [{"ar": visa_datum(f.get("datum")), "typ": r, "text": v,
                                          "konfidens": f.get("konfidens", "")}
@@ -259,8 +272,8 @@ class Bygg:
                 "fragor": fr,
                 "kallor": [] if dold else sorted(self.kallor_for(p)),
                 "sida": "" if dold else f"personer/{pid}.html",
-                "foraldrar": self.s.foraldrar(pid),
-                "barn": p["_barn"], "partner": p["_partner"],
+                "foraldrar": [self.pubid[x] for x in self.s.foraldrar(pid)],
+                "barn": [self.pubid[x] for x in p["_barn"]], "partner": [self.pubid[x] for x in p["_partner"]],
                 "sortering": self.sortering(p)[0] * 1000 + self.sortering(p)[1],
             })
         start = self.s.proband
@@ -273,7 +286,7 @@ class Bygg:
                    "typ": KTYP.get(kk.get("typ"), kk.get("typ", "")), "url": kk.get("url", ""), "antal": len(antal[k])}
                   for k, kk in self.s.kallor.items() if antal[k]]
         kallor.sort(key=lambda k: (-k["antal"], k["kort"]))
-        return {"start": start, "personer": ut, "kallor": kallor}
+        return {"start": self.pubid.get(start), "personer": ut, "kallor": kallor}
 
     # -------------------------------------------------------- karta.json
     def uppskattade_ar(self):
@@ -418,8 +431,9 @@ inte gården eller huset. Kartunderlag: Natural Earth.</p>"""
         forkl = "".join(f'<li><span class="gren {g}"></span>{E(gren_namn(PROJEKT, g, med_efternamn=False))}</li>' for g in GRENAR)
         forkl += ('<li><span class="mark bekraftad">bekräftad</span></li><li><span class="mark att-verifiera">att verifiera</span></li>'
                   '<li><span class="mark osaker">osäker</span></li><li><span class="mark platshallare">okänd person</span></li>')
+        beskrivning = PUBLIK_BESKRIVNING if self.publik else BESKRIVNING
         inner = f"""<h1>Släktträd</h1>
-{f'<p class="ingress">{BESKRIVNING}</p>' if BESKRIVNING else ''}
+{f'<p class="ingress">{beskrivning}</p>' if beskrivning else ''}
 <p class="ingress">Fyra grenar bakåt från probanden. Klicka på ett kort för att centrera trädet och se en sammanfattning.
 Färgpricken visar hur väl personens uppgifter är belagda.</p>
 {tal}
@@ -571,7 +585,9 @@ Datafil: <code>data/fragor.yaml</code>.</p>"""]
 <ol class="storkallor">{"".join(li)}</ol>
 <h2>Alla källor</h2>"""
         rader = []
-        for k, kk in self.s.kallor.items():
+        # en källa som bara gäller dolda personer kan namnge dem i titel eller referens
+        kallor = {k: kk for k, kk in self.s.kallor.items() if citerad[k] or not self.publik}
+        for k, kk in kallor.items():
             titel = f'<a href="{E(kk["url"])}" rel="noopener">{E(kk["titel"])}</a>' if kk.get("url") else E(kk["titel"])
             info = " ".join(E(x) for x in [kk.get("referens", ""), kk.get("anm", "")] if x)
             pers = ", ".join(self.lank(x, 0) for x in sorted(citerad[k]))
@@ -583,7 +599,7 @@ Datafil: <code>data/fragor.yaml</code>.</p>"""]
 släktens minne är ledtrådar tills de stämts mot kyrkböcker.</p>
 {topp}
 <div class="tabell" tabindex="0" role="region" aria-labelledby="kallor-rubrik"><table>
-<caption id="kallor-rubrik">{len(self.s.kallor)} källor</caption>
+<caption id="kallor-rubrik">{len(kallor)} källor</caption>
 <thead><tr><th scope="col">Källa</th><th scope="col">Typ</th><th scope="col">Anmärkning</th><th scope="col">Används för</th></tr></thead>
 <tbody>{''.join(rader)}</tbody></table></div>"""
         return sida("Källor", inner, "kallor.html", 0, self.publik)
@@ -756,11 +772,10 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
             if f.is_file():
                 shutil.copy(f, UT / "assets" / "vendor" / f.name)
         if (ROT / "bilder").exists():
-            dolda_slug = {slug(self.P[x]["namn"]) for x in self.dold} | self.dold
+            visas = {n for namn in self.bilder.values() for n in namn}
             (UT / "bilder").mkdir()
             for f in (ROT / "bilder").iterdir():
-                if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") and \
-                        re.sub(r"[-_]?\d+$", "", f.stem.lower()) not in dolda_slug:
+                if f.name in visas:
                     shutil.copy(f, UT / "bilder" / f.name)
         w = lambda namn, txt: (UT / namn).write_text(txt, encoding="utf-8")
         w("index.html", self.index())
@@ -781,6 +796,8 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
         w(".nojekyll", "")
         print(f"Byggde {UT.relative_to(ROT)}/ ({'publik' if self.publik else 'fullständig'} version): "
               f"{len(self.P) - len(self.dold)} personsidor, {len(self.dold)} dolda levande.")
+        if self.publik and not PROJEKT.get("publik_titel"):
+            print("Den publika sajten heter bara 'Släktforskning'. Sätt publik_titel i data/projekt.yaml för en egen rubrik.")
 
 
 def main():
@@ -797,7 +814,7 @@ def main():
         import functools, http.server
         h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(UT))
         print("Öppna http://localhost:8000")
-        http.server.ThreadingHTTPServer(("", 8000), h).serve_forever()
+        http.server.ThreadingHTTPServer(("127.0.0.1", 8000), h).serve_forever()
 
 
 if __name__ == "__main__":

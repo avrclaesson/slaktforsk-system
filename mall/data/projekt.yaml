@@ -3,6 +3,10 @@ titel: Släktforskning – FÖRNAMN EFTERNAMN
 beskrivning: |
   Anor för FÖRNAMN EFTERNAMN. Uppdragsgivare: NAMN. Startat ÅÅÅÅ-MM-DD.
   Samtycke till publicering: ja / nej / bara utan levande personer.
+# Rubrik och ingress på den publika sajten (--publik). titel och beskrivning ovan visas aldrig där,
+# eftersom de brukar namnge levande. Skriv inga levande personers namn här.
+publik_titel: Släktforskning
+publik_beskrivning: ""
 # Valfritt efternamn per gren, visas som "Farfars gren (Andersson)".
 grenar: {}
 #  farfar: Andersson

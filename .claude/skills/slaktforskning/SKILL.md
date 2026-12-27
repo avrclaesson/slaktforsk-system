@@ -18,7 +18,8 @@ Referenser (läs vid behov):
 ## Datamodell
 
 ### `data/projekt.yaml`
-`titel` (sajtens rubrik), `beskrivning` (vem och vilka grenar), `grenar` (valfritt efternamn per
+`titel` (sajtens rubrik), `beskrivning` (vem och vilka grenar), `publik_titel` och `publik_beskrivning` (ersätter dem på
+den publika sajten; inga levande personers namn), `grenar` (valfritt efternamn per
 gren: `farfar`, `farmor`, `morfar`, `mormor`) och `sarskilda_kallor` (lista med fritext).
 
 ### `data/personer/<id>.yaml`
@@ -138,7 +139,10 @@ Se `referens/metod.md` → "Vad varje källa ger".
 - Levande personer: namn och årtal räcker. Aldrig adresser, telefonnummer, personnummer eller
   exakta åldrar från telefonbokssajter (eniro, hitta.se, ratsit).
 - Sätt `levande: false` bara när döden är belagd (eller personen är begravd).
-- Den publika sajten (`bygg.py --publik`) döljer levande personer samt frågor och logg.
+- Den publika sajten (`bygg.py --publik`) döljer levande personer samt frågor och logg. Okända föräldrar
+  (`platshallare`) till nutida personer räknas som levande tills de har `dod` eller `levande: false`.
+- Läs varningarna "syns i publik version" från `kontrollera.py` före publicering: fritext som namnger
+  levande döljs inte automatiskt.
 
 ## Svara användaren
 Säg vad som hittades och med vilken säkerhet, vad som inte gick att hitta, och vilket nästa steg
