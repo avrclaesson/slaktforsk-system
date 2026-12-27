@@ -97,6 +97,7 @@ class Slakt:
         self.platser = las_yaml(rot / "platser.yaml") if (rot / "platser.yaml").exists() else None
         self.handelser = (las_yaml(rot / "handelser.yaml") if (rot / "handelser.yaml").exists() else None) or []
         self.film = (las_yaml(rot / "film.yaml") if (rot / "film.yaml").exists() else None) or {}
+        self.bilder = (las_yaml(rot / "bilder.yaml") if (rot / "bilder.yaml").exists() else None) or []
         self._platsindex = {}
         for x in self.platser or []:
             for n in [x.get("namn")] + (x.get("alias") or []):
@@ -468,6 +469,9 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
             fritext[f"handelser.yaml, {h.get('titel')}"] = f"{h.get('titel')} {h.get('text')}"
     fritext["film.yaml"] = " ".join(str(x.get(f) or "") for x in [s.film, s.film.get("slut") or {}, *(s.film.get("kapitel") or [])]
                                     for f in ("titel", "text", "slut") if isinstance(x.get(f), str))
+    for b in s.bilder:
+        if not any(x in P and s.ar_levande(P[x]) for x in b.get("personer") or []):
+            fritext[f"bilder.yaml, {b.get('id')}"] = f"{b.get('titel')} {b.get('anm') or ''}"
     for pid, text in fritext.items():
         for q in levande:
             ord_ = q["namn"].split()
@@ -519,6 +523,27 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
             for x in h.get(namn) or []:
                 if x not in kanda:
                     fel.append(f"{var}: okänt id '{x}' i {namn}")
+        if h.get("bild") and h["bild"] not in {b.get("id") for b in s.bilder if b.get("fil")}:
+            fel.append(f"{var}: bilden '{h['bild']}' finns inte i bilder.yaml eller saknar fil")
+    # bildregistret
+    bild_id = set()
+    for b in s.bilder:
+        var = f"bilder.yaml: {b.get('id', 'bild utan id')}"
+        if b.get("id") in bild_id:
+            fel.append(f"{var}: dubblett-id")
+        bild_id.add(b.get("id"))
+        for falt in ("id", "titel", "upphov", "licens"):
+            if not b.get(falt):
+                fel.append(f"{var} saknar {falt}")
+        if not b.get("fil") and not b.get("url"):
+            fel.append(f"{var} behöver fil eller url")
+        if b.get("fil") and not (ROT / "bilder" / b["fil"]).is_file():
+            fel.append(f"{var}: filen bilder/{b['fil']} saknas")
+        if b.get("url") and not str(b["url"]).startswith("https://"):
+            fel.append(f"{var}: url ska börja med https://")
+        for x in b.get("personer") or []:
+            if x not in P:
+                fel.append(f"{var}: okänd person '{x}'")
     # filmens kapitel
     kapitel = s.film.get("kapitel") or []
     kap_id = [k.get("id") for k in kapitel]

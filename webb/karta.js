@@ -262,6 +262,7 @@
   // händelser med "kort: true" bildar den korta versionen
   let kortfilm = K.kapitel.length > 0 && K.film.some(f => f.kort);
   let pos = -1; // senast visade scen
+  let visaBild = true;
   const med = f => !kortfilm || (f.typ === "handelse" ? f.kort : f.typ !== "farger"); // agendan visar också färgerna
   const synlig = f => !med(f) ? false : f.typ === "handelse" ? !f.personer.length || f.personer.some(p => !av.has(PE[p].gren)) : f.kap === null || !av.has(f.gren);
   const punkt = g => `<i class="gren ${esc(g)}"></i>`;
@@ -277,17 +278,21 @@
   }).join("")}</ol>`;
   const tradrader = r => `<div class="k-mote">${r.map(rad => `<div>${rad.map(p => `<span class="${esc(p.gren)}">${lank({ ...p, namn_html: esc(p.kort) })}</span>`).join("")}</div>`).join("")}</div>`;
 
+  const bildHtml = b => `<figure class="k-bild"><img src="${esc(b.fil)}" alt=""><figcaption>${esc(b.titel)}<small>${esc(b.rad)}</small></figcaption></figure>`;
+
   function scenHtml(f) {
     const k = f.kap !== null ? K.kapitel[f.kap] : null;
     const rubrik = k ? `Kapitel ${f.kap + 1} av ${K.kapitel.length}` : "";
     return (k ? `<p class="k-kaprad">${punkt(k.gren)}${esc(rubrik)} · ${esc(f.typ === "kapitel" ? k.sida : k.titel)}</p>` : "")
-      + (f.typ === "handelse" ? `<p class="k-tar">${esc(f.datum)}</p>` : "") + `<h3>${esc(f.titel)}</h3>${f.text ? `<p>${esc(f.text)}</p>` : ""}`
+      + (f.typ === "handelse" ? `<p class="k-tar">${esc(f.datum)}</p>` : "") + `<h3>${esc(f.titel)}</h3>${f.text ? `<p>${esc(f.text)}</p>` : ""}${f.bild && visaBild ? bildHtml(f.bild) : ""}`
       + (f.typ === "farger" ? farger() : "") + (f.typ === "agenda" ? kapitelrader() : "") + (f.led ? ledrad(f.led) : "") + (f.trad ? tradrader(f.trad) : "")
       + (f.typ === "handelse" ? `<p class="k-tfot">${f.konf !== "bekräftad" ? `<span class="mark ${f.konf === "osäker" ? "osaker" : "att-verifiera"}">${esc(f.konf)}</span>` : ""}
       ${f.personer.map(p => `<span>${lank(PE[p])} <small>${esc(slakt(PE[p]))}</small></span>`).join("")}</p>` : "");
   }
   function visaText(f) {
     scen = f;
+    const n = f ? nasta(K.film.indexOf(f)) : -1; // hämta nästa bild i förväg
+    if (n > 0 && K.film[n].bild) new Image().src = K.film[n].bild.fil;
     $("k-text").hidden = !f;
     if (f) { $("k-text").innerHTML = scenHtml(f); $("k-text").scrollTop = 0; }
     $("k-kapitel").querySelectorAll("button").forEach((b, i) => {
@@ -328,8 +333,10 @@
   const matt = document.createElement("div");
   function lastid(f) { // lagom tid att läsa, i millisekunder
     if (kortfilm && f.typ === "slut") return 4500 + f.text.length * 38; // släktlinjen räcker det att se
+    visaBild = false; // bilden ska varken laddas eller räknas som text här
     matt.innerHTML = scenHtml(f);
-    return Math.min(13000, 3200 + matt.textContent.replace(/\s+/g, " ").length * 38);
+    visaBild = true;
+    return (f.bild ? (kortfilm ? 1200 : 2000) : 0) + Math.min(13000, 3200 + matt.textContent.replace(/\s+/g, " ").length * 38);
   }
   const rulltid = ar => Math.min(kortfilm ? 1.2 : 3, ar / AR_PER_S);
   function filmlangd(kort) { // minuter

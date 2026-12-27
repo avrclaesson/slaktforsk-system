@@ -89,7 +89,7 @@ def markdown(text: str) -> str:
 
 # ---------------------------------------------------------------- sidmall
 MENY = [("index.html", "Träd"), ("karta.html", "Karta"), ("personer/index.html", "Personer"), ("fragor.html", "Frågor"),
-        ("grenar.html", "Grenar"), ("kallor.html", "Källor"), ("logg.html", "Logg"),
+        ("grenar.html", "Grenar"), ("bilder.html", "Bilder"), ("kallor.html", "Källor"), ("logg.html", "Logg"),
         ("omraknare.html", "Omräknare")]
 
 
@@ -99,6 +99,8 @@ def sida(titel: str, innehall: str, aktiv: str, djup: int = 0, publik: bool = Fa
     meny = []
     for href, namn in MENY:
         if publik and href in ("fragor.html", "grenar.html", "logg.html"):
+            continue
+        if href == "bilder.html" and not (ROT / "data" / "bilder.yaml").exists():
             continue
         cur = ' aria-current="page"' if href == aktiv else ""
         meny.append(f'<li><a href="{up}{href}"{cur}>{namn}</a></li>')
@@ -144,10 +146,14 @@ class Bygg:
         self.dold = {pid for pid, p in self.P.items() if publik and self.s.ar_levande(p)}
         self.bilder = {}
         self.kpi = kpi.las()
+        # bilder i registret (data/bilder.yaml); bilder med en dold person tas inte med
+        self.register = [b for b in self.s.bilder if not self.dold & set(b.get("personer") or [])]
+        registrerade = {b["fil"] for b in self.s.bilder if b.get("fil")}
+        self.dolda_filer = registrerade - {b["fil"] for b in self.register if b.get("fil")}
         bdir = ROT / "bilder"
         if bdir.exists():
             for f in sorted(bdir.iterdir()):
-                if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
+                if f.name not in registrerade and f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
                     stam = re.sub(r"[-_]?\d+$", "", f.stem.lower())
                     self.bilder.setdefault(stam, []).append(f.name)
 
@@ -195,6 +201,27 @@ class Bygg:
 
     def foton(self, p):
         return self.bilder.get(slug(p["namn"]), []) + self.bilder.get(p["id"], [])
+
+    def bild_html(self, b, djup=1, personer=False):
+        """Bild med bildtext, fotograf, museum och licens. Utan fil: en länk till museets sida."""
+        up = "../" * djup
+        ruta = (f'<img src="{up}bilder/{E(b["fil"])}" alt="{E(b["titel"])}" loading="lazy">' if b.get("fil")
+                else f'<a class="extern" href="{E(b["url"])}">Öppna bilden på museets sida</a>')
+        rad = " · ".join(E(str(x)) for x in (b.get("datum") and visa_datum(b["datum"]), b["upphov"], b["licens"]) if x)
+        kalla = f' · <a href="{E(b["url"])}">Originalet</a>' if b.get("fil") and b.get("url") else ""
+        vilka = ", ".join(self.lank(x, djup) for x in b.get("personer") or []) if personer else ""
+        anm = f'<p>{E(b["anm"])}</p>' if b.get("anm") else ""
+        return (f'<figure class="bild">{ruta}<figcaption><strong>{E(b["titel"])}</strong>{anm}'
+                f'{f"<p>{vilka}</p>" if vilka else ""}<small>{rad}{kalla}</small></figcaption></figure>')
+
+    def bildsida(self):
+        slakt = [b for b in self.register if b.get("personer")]
+        ovr = [b for b in self.register if not b.get("personer")]
+        delar = "".join(f'<h2>{r}</h2><div class="bilder">{"".join(self.bild_html(b, 0, True) for b in l)}</div>'
+                        for r, l in (("Människor och hem", slakt), ("Platser i släktens historia", ovr)) if l)
+        return sida("Bilder", f"""<h1>Bilder</h1>
+<p>Foton ur museernas samlingar. Platsbilderna är ofta tagna långt efter händelserna; årtalet står vid bilden när det är känt.</p>
+{delar}""", "bilder.html", 0, self.publik)
 
     def sortering(self, p):
         return (list(GRENAR + ("stam",)).index(p["_gren"]) if p["_gren"] in GRENAR + ("stam",) else 9,
@@ -312,7 +339,9 @@ class Bygg:
             tilltal = p["tilltal"] if p.get("tilltal") and self.s.tilltal_i_namn(p) else ord_[0]
             return {"namn_html": self.s.visningsnamn_html(p), "kort": f"{tilltal} {ord_[-1]}", "sida": f"personer/{x}.html", "gren": p["_gren"], "gen": p["_generation"]}
 
-        handelser = [{"typ": "handelse", "kap": h.get("kapitel"), "ar": artal(h["datum"]), "datum": visa_datum(h["datum"]),
+        bilder = {b["id"]: {"fil": f'bilder/{b["fil"]}', "titel": b["titel"], "rad": " · ".join(str(x) for x in (
+                  b.get("datum") and visa_datum(b["datum"]), b["upphov"], b["licens"]) if x)} for b in self.register if b.get("fil")}
+        handelser = [{"typ": "handelse", "bild": bilder.get(h.get("bild")), "kap": h.get("kapitel"), "ar": artal(h["datum"]), "datum": visa_datum(h["datum"]),
                       "titel": h["titel"], "text": h["text"].strip(), "platser": h.get("platser") or [],
                       "personer": [x for x in h.get("personer") or [] if x in pa_kartan],
                       "gren": next((self.P[x]["_gren"] for x in h.get("personer") or []), "stam"), "konf": h["konfidens"], "kort": bool(h.get("kort"))}
@@ -582,6 +611,10 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
         ovriga = self.kallor_html(p.get("kallor")) if p.get("kallor") else ""
         foton = "".join(f'<img class="foto" src="../bilder/{E(b)}" alt="{E(p["namn"])}" loading="lazy">'
                         for b in self.foton(p))
+        egna = [b for b in self.register if pid in (b.get("personer") or [])]
+        museer = ""
+        if egna:
+            museer = f'<h2>Bilder</h2><div class="bilder">{"".join(self.bild_html(b) for b in egna)}</div>'
         tilltal = f'<p class="dov">Tilltalsnamn: {E(p["tilltal"])}</p>\n' if p.get("tilltal") else ""
         inner = f"""<p class="etikett"><span class="gren {E(p['_gren'])}"></span>{E(p['_relation'])}
 {f' · generation {p["_generation"]}' if p.get('_generation') else ''}</p>
@@ -589,6 +622,7 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
 {tilltal}<p>{mark(self.s.konfidens(p))}{self.stammark(p)}</p>
 {foton}
 {fakta}
+{museer}
 <div class="fakta-grid" style="margin-top:1.5rem">
 {self.vagruta(p)}<section class="kort-ruta"><h2>Familj</h2>{''.join(fam) or '<p class="dov">–</p>'}
 {f'<h2>Andra namnformer</h2><ul>{andra}</ul>' if andra else ''}</section>
@@ -828,7 +862,7 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
             dolda_slug = {slug(self.P[x]["namn"]) for x in self.dold} | self.dold
             (UT / "bilder").mkdir()
             for f in (ROT / "bilder").iterdir():
-                if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") and \
+                if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") and f.name not in self.dolda_filer and \
                         re.sub(r"[-_]?\d+$", "", f.stem.lower()) not in dolda_slug:
                     shutil.copy(f, UT / "bilder" / f.name)
         w = lambda namn, txt: (UT / namn).write_text(txt, encoding="utf-8")
@@ -841,6 +875,8 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
             if pid not in self.dold:
                 w(f"personer/{pid}.html", self.personsida(pid))
         w("kallor.html", self.kallsida())
+        if (ROT / "data" / "bilder.yaml").exists():
+            w("bilder.html", self.bildsida())
         if not self.publik:
             w("fragor.html", self.fragesida())
             w("logg.html", self.loggsida())

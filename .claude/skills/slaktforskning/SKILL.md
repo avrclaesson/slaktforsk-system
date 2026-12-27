@@ -87,6 +87,12 @@ Gör filmen till en berättelse: färgförklaring, agenda, ett kapitel per släk
 Varje kapitel har `id`, `titel`, `gren`, `text` (inledning), `slut` (hur det hänger ihop med nästa) och `personer` (linjen, äldst först).
 Varje händelse pekar då på sitt kapitel med `kapitel: <id>`. Händelser med `kort: true` bildar en kort version (sikta på 5 minuter, minst en per kapitel). Börja med linjen som går längst bak. Inga namn på levande i texterna.
 
+### `data/bilder.yaml` (bildregister, valfritt)
+Foton från museer och andra: `id`, `titel` (vad bilden visar), `upphov` (fotograf och museum), `licens`, `url` (museets sida), `fil` (i `bilder/`),
+`datum`, `personer`, `anm`. Utan `fil` visas bara en länk, t.ex. när museet spärrar nedladdning. Bilderna visas på sidan Bilder, på personsidorna
+och i filmen (`bild: <id>` på en händelse). Skriv i titeln om en plats är fotograferad långt efter händelsen. Koppla bara en person till en bild när
+bildtexten eller släkten pekar ut personen; annars är det en öppen fråga.
+
 ### `data/kallor.yaml`
 `id`, `titel`, `typ`, valfritt `url`, `referens` (exakt arkivreferens), `anm` och `kort` (kort namn i trädets källfilter). Typer:
 `personlig` (probandens kännedom om närmaste familj), `primär` (kyrkbok, folkräkning, bouppteckning),

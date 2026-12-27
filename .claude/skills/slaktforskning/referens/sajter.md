@@ -158,6 +158,13 @@ Makens eller makans föräldrar står i samma tabell. Inga källor är utskrivna
   automatisk hämtning. Användaren kan öppna den i sin webbläsare.
 
 ## Länsmuseernas fotosamlingar
+**Börja med K-samsök**, museernas gemensamma sökning, som är öppen och tål automatiska frågor:
+`https://kulturarvsdata.se/ksamsok/api?method=search&version=1.1&hitsPerPage=50&query=text="NAMN" AND text="ORT" AND thumbnailExists=j`
+med `Accept: application/json`. Svaret har hela bildtexten, fotograf, licens och länkar, även när museets egen sajt spärrar hämtning.
+Sätt ett ord per `text=`; flera ord i samma citattecken söks som lösa ord. Sök på gårdsnamn, smeknamn och uppgiftslämnare (barn lämnade ofta in
+föräldrarnas foton). Jämför flera bildtexter om samma familj: årtalen kan skilja sig. Bilderna går att ladda ner från `ems.dimu.org`
+(Digitalt Museum) och `samlingar.norrbottensmuseum.se`. Licensen `inc` betyder upphovsrätt: länka, ladda inte ner. Wikimedia stoppar ofta delade adresser (429).
+
 Bildtexter kan bygga på uppgifter från släkten själv och innehålla yrke, hus, barn och Amerikaresor. Sök på gårdsnamn + ort eller på
 personnamn. Jämtland: Jamtli, `https://jlm.kulturhotell.se` (bryter anslutningen vid automatisk hämtning; användaren öppnar själv).
 Västerbotten: `samlingar.vbm.se`. Övriga: `digitaltmuseum.se`. En bildtext är sekundär källa: `att verifiera`.
