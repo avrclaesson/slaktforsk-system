@@ -333,3 +333,11 @@ tr:target { outline: 3px solid var(--lank); outline-offset: -3px; }
 .led li::before { content: ""; position: absolute; inset-inline-start: .3rem; inset-block-start: .85rem; inline-size: .7rem; block-size: .7rem; border-radius: 50%; background: var(--text); }
 .led li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: calc(.65rem - 1px); inset-block: 1.55rem -.85rem; border-inline-start: 2px solid var(--linje); }
 .led li:has(+ .osaker)::after { border-inline-start-style: dashed; }
+.anor { margin: 1.6rem 0; } .anor figcaption { font-size: .85rem; color: var(--dov); margin-block-end: .6rem; }
+.anor ul { list-style: none; margin: 0; padding: 0; } .anor ul ul { padding-inline-start: 1rem; margin-inline-start: .5rem; border-inline-start: 2px solid var(--linje); }
+.anor li { margin: 0; padding: .25rem 0; }
+.anruta { padding: .45rem .7rem; border: 1px solid var(--linje); border-radius: var(--radie); background: var(--yta); line-height: 1.35; }
+.anruta > * { display: block; } .anruta .dov { font-size: .78rem; } .anruta small { color: var(--dov); font-size: .8rem; }
+@media (min-width: 48rem) {
+  .anor > ul > li > ul { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: .5rem 0 0; padding: 0; border: 0; }
+}

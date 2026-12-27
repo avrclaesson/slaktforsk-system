@@ -82,7 +82,7 @@ def gren_mappar(projekt: dict) -> dict:
 GREN_MAPP = gren_mappar(las_projekt())
 
 
-ARTIKELMARKOR = re.compile(r"!\[\[([a-z0-9-]+)\]\]|\[\[([a-z0-9_]+)(?:\|([^\]]+))?\]\]|\[\^([a-z0-9-]+)\]|\{\{led:([a-z0-9_]+)\}\}")
+ARTIKELMARKOR = re.compile(r"!\[\[([a-z0-9-]+)\]\]|\[\[([a-z0-9_]+)(?:\|([^\]]+))?\]\]|\[\^([a-z0-9-]+)\]|\{\{(led|anor):([a-z0-9_]+)\}\}")
 
 
 def las_artikel(f: pathlib.Path) -> dict:
@@ -92,8 +92,8 @@ def las_artikel(f: pathlib.Path) -> dict:
     a = (yaml.safe_load(m.group(1)) if m else None) or {}
     a["id"], a["brod"] = f.stem, m.group(2) if m else text
     a["bilder"], a["lankar"], a["fotnoter"], a["leder"] = [], [], [], []
-    for bild, person, _, kalla, led in ARTIKELMARKOR.findall(a["brod"]):
-        for lista, x in (("bilder", bild), ("lankar", person), ("fotnoter", kalla), ("leder", led)):
+    for bild, person, _, kalla, typ, ana in ARTIKELMARKOR.findall(a["brod"]):
+        for lista, x in (("bilder", bild), ("lankar", person), ("fotnoter", kalla), ("leder" if typ == "led" else "lankar", ana)):
             if x and x not in a[lista]:
                 a[lista].append(x)
     return a

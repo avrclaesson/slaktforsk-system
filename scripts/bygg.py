@@ -276,12 +276,29 @@ class Bygg:
         return (f'<figure class="led"><figcaption>Linjen led för led. Märket visar hur väl släktskapen med ledet ovanför är belagd.</figcaption>'
                 f'<ol>{"".join(rader)}</ol></figure>')
 
+    def anor_html(self, pid):
+        """Antavla i en artikel: personen med tre led bakåt, som nästlade listor. Senaste yrket står under namnet."""
+        def ruta(x, roll, djup):
+            p, f = self.P[x], self.P[x].get("foraldrar") or {}
+            yrke = (p.get("yrke") or [{}])[-1].get("titel", "")
+            barn = "".join(ruta(f[r], (roll + " " + r).strip(), djup - 1) for r in ("far", "mor")
+                           if djup and f.get(r) and not self.s.ar_levande(self.P[f[r]]))
+            namn = {"far far": "farfar", "far mor": "farmor", "mor far": "morfar", "mor mor": "mormor"}
+            delar = roll.split()
+            ord_ = [namn[" ".join(delar[i:i + 2])] if len(delar[i:i + 2]) == 2 else delar[i] for i in range(0, len(delar), 2)]
+            etikett = " ".join([o + "s" if i < len(ord_) - 1 and not o.endswith("s") else o for i, o in enumerate(ord_)]).capitalize()
+            return (f'<li><div class="anruta">' + (f'<span class="dov">{etikett}</span> ' if roll else "")
+                    + f'{self.artikellank(x)}<small>{E(self.ar(p))}</small>' + (f'<small>{E(yrke)}</small>' if yrke else "")
+                    + "</div>" + (f"<ul>{barn}</ul>" if barn else "") + "</li>")
+        return (f'<figure class="anor"><figcaption>Antavla för {self.s.visningsnamn_html(self.P[pid])}, tre led bakåt.</figcaption>'
+                f'<ul>{ruta(pid, "", 3)}</ul></figure>')
+
     def artikelsida(self, a):
         reg = {b["id"]: b for b in self.register}
         noter = a["fotnoter"]
 
         def byt(m):
-            bild, person, text, kalla, led = m.groups()
+            bild, person, text, kalla, typ, ana = m.groups()
             if bild:
                 return self.artikelbild(reg[bild]) if bild in reg else ""
             if person:
@@ -289,7 +306,7 @@ class Bygg:
             if kalla:
                 n = noter.index(kalla) + 1
                 return f'<sup class="not"><a href="#k{n}" aria-label="Källa {n}">{n}</a></sup>'
-            return self.led_html(led)
+            return self.led_html(ana) if typ == "led" else self.anor_html(ana)
 
         brod = re.sub(r"<p>((?:<figure.*?</figure>\s*)+)</p>", r"\1", ARTIKELMARKOR.sub(byt, markdown(a["brod"], 0)), flags=re.S)
         kallor = "".join(
