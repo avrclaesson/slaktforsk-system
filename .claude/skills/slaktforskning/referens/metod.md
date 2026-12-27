@@ -62,6 +62,13 @@ inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräknin
 - **DNA-uppgifter i släktartiklar:** ta reda på vilka grenar som testats. Y-DNA visar gemensam manslinje, inte vem som var far till vem.
 - Uppskattade födelseår för tiden före källorna förs in som `ca` och `osäker`, med förklaring. Lägg inte in anor som forskningen avfärdat.
 
+## Samiska anor på 1700-talet: skolan
+- Lappmarkens skolor (t.ex. Åsele från 1732) förde matrikel över eleverna: namn, faderns namn, by eller skatteland, ofta ålder, och ibland giftermål och död.
+  Matrikeln ligger bland skolrådshandlingarna i socknens kyrkoarkiv (serie K IV). Barnen är få, så hela boken går att bläddra igenom.
+- Domkapitlets handlingar om samma socken (visitationer) beskriver varje elev, vad barnet kunde och vad det gjorde sedan. De är ofta maskinlästa och sökbara.
+- Eleverna fick ofta ett nytt efternamn i skolan. Sök därför på både patronymikon och skolnamn, och anta inte att fadern bar skolnamnet.
+- Skolåren prövar årtalen i andras träd: ett barn som föds medan fadern är inackorderad skolpojke har troligen fel födelseår.
+
 ## Orter och församlingar
 - **Sjukhusfödslar** skrevs i moderns **hemförsamling**, inte där lasarettet låg.
 - **Församlingar byter namn och gränser.** Degerfors (AC) heter Vindeln sedan 1970; Borg blev
