@@ -4,7 +4,7 @@
 
 **I Claude Code i molnet** måste miljön släppa igenom sajterna nedan (tillåtna värdar).
 Testat 2026-12-13: Riksarkivets startsida går att nå headless, men sökning, NAD och bildvisning
-visar en ALTCHA-robotkontroll ("Jag är inte en robot"), och IIIF-bildservern svarar 403. Geneanet visar Cloudflares robotkontroll
+visar en ALTCHA-robotkontroll ("Jag är inte en robot"). Originalbilderna går däremot att hämta från bildservern, se "Läsa originalbilder". Geneanet visar Cloudflares robotkontroll
 ("Just a moment…") och går inte att använda i molnet – kör Geneanet-sökningar lokalt, där
 användaren klarar kontrollen i det synliga fönstret. Försök aldrig kringgå kontrollen.
 
@@ -31,6 +31,17 @@ användaren klarar kontrollen i det synliga fönstret. Försök aldrig kringgå 
 | digital.ub.umu.se | Sveriges taxeringskalender 1912 och 1919: inkomst | Nej | Stänger anslutningen från molnet; öppna i vanlig webbläsare |
 | hiski.genealogia.fi | Finska kyrkboksutdrag (HisKi) | Nej | Ylitornio/Alatornio för Tornedalen före 1809 |
 | digi.narc.fi / astia.narc.fi | Finska Riksarkivets digitaliserade kyrkböcker | Delvis | Komplement till HisKi |
+
+## Läsa originalbilder (Riksarkivets IIIF-server)
+Fungerar utan robotkontroll när `lbiiif.riksarkivet.se` är tillåten värd i miljön. Testad 2026-12-27.
+- Adress: `https://lbiiif.riksarkivet.se/arkis!BILDID/full/1900,/0/default.jpg`, där BILDID är t.ex. `A0000001_00041`. Bildnumret har alltid fem siffror.
+- Volymens id finns i länken `sok.riksarkivet.se/bildvisning/<id>` i MCP-svaren (`browse_document` på referenskoden).
+- Hämta **en bild i taget** med paus och omförsök. Parallella anrop ger 500 och 503.
+- Hitta rätt uppslag: ta två bilder, läs år och sidnummer och räkna fram resten. Bildnummer och sidnummer glider isär inom volymen.
+- 401 och 403 betyder att volymen är spärrad (yngre församlingsböcker och en del C-id). Lämna den åt användaren.
+- Födelsebokens kolumn "sida i församlingsboken" leder till hushållet, med vigseldatum, inflyttning och barn som dog små.
+- Kontrollera en förälders födelsedag i flera syskons poster. Prästen skrev ofta av fel.
+- Stämmer förnamn och datum i dopboken men inte patronymikonet är det troligen en annan person.
 
 ## Riksarkivets MCP (`mcp__riksarkivet__*`)
 Riksarkivets egen öppna server ([ra-mcp](https://github.com/AI-Riksarkivet/ra-mcp)). Ingen inloggning och ingen robotkontroll. Testad 2026-12-26.
