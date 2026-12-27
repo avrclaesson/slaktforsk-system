@@ -311,3 +311,25 @@ ol.vagar { padding-inline-start: 1.3rem; } ol.vagar li { margin-block: .4rem; }
 .k-stapel span { display: block; block-size: 100%; border-radius: inherit; background: var(--lank); }
 .k-rad { font-size: .92rem; font-variant-numeric: tabular-nums; }
 tr:target { outline: 3px solid var(--lank); outline-offset: -3px; }
+
+/* Artiklar */
+.artiklar { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 1rem; }
+.artiklar a { display: block; block-size: 100%; border: 1px solid var(--linje); border-radius: var(--radie); overflow: hidden; background: var(--yta); color: var(--text); text-decoration: none; }
+.artiklar a:hover strong { text-decoration: underline; }
+.artiklar img { display: block; inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.artiklar .text { display: grid; gap: .3rem; padding: .8rem 1rem 1rem; } .artiklar .text strong { font-size: 1.15rem; line-height: 1.25; }
+.artikel { max-inline-size: 44rem; margin-inline: auto; } .artikel > .grenband { border-radius: 3px; overflow: hidden; margin-block-end: .8rem; }
+.artikel h1 { margin-block: .1rem .5rem; text-wrap: balance; } .artikel h2 { margin-block-start: 2.2rem; text-wrap: balance; }
+.artikel p, .artikel li { line-height: 1.65; } .artikel > .ingress { font-size: 1.15rem; }
+.abild { margin: 1.6rem 0; } .abild img { display: block; max-inline-size: 100%; max-block-size: 34rem; margin-inline: auto; border-radius: var(--radie); }
+.abild.dokument img { inline-size: 100%; border: 1px solid var(--linje); }
+.abild figcaption { margin-block-start: .5rem; font-size: .92rem; line-height: 1.5; color: var(--dov); } .abild small { display: block; margin-block-start: .2rem; }
+.not { font-size: .7em; line-height: 0; margin-inline-start: .1em; } .not a { text-decoration: none; padding: .3em .2em; }
+.noter { margin-block-start: 3rem; border-block-start: 1px solid var(--linje); font-size: .92rem; } .noter li { margin-block: .3rem; overflow-wrap: anywhere; scroll-margin-top: 1rem; }
+.noter li:target { background: var(--yta-2); }
+.led { margin: 1.6rem 0; padding: 1rem 1.2rem; border: 1px solid var(--linje); border-radius: var(--radie); background: var(--yta); }
+.led figcaption { font-size: .85rem; color: var(--dov); } .led ol { list-style: none; margin: .8rem 0 0; padding: 0; }
+.led li { position: relative; margin: 0; padding: .3rem 0 .3rem 1.6rem; }
+.led li::before { content: ""; position: absolute; inset-inline-start: .3rem; inset-block-start: .85rem; inline-size: .7rem; block-size: .7rem; border-radius: 50%; background: var(--text); }
+.led li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: calc(.65rem - 1px); inset-block: 1.55rem -.85rem; border-inline-start: 2px solid var(--linje); }
+.led li:has(+ .osaker)::after { border-inline-start-style: dashed; }

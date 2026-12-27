@@ -99,6 +99,17 @@ Skriv i `anm` vad bilden visar, utifrån museets beskrivning: vilka som står va
 Skriv alltid `skal` på en platsbild: en mening om vem i släkten som hör ihop med platsen ("Karins pappa Johan föddes här"), utan namn på
 levande. Ange `kalla` (käll-id ur `kallor.yaml`) för påståendet i `skal`; den visas som en liten länkad rad längst ner. Saknas `skal` visas filmens händelse i stället. Används bilden inte i filmen anger du även `gren` (`farfar`/`farmor`/`morfar`/`mormor`, eller en lista).
 
+Ett utsnitt ur en kyrkbok får `typ: dokument` och hamnar under "Ur kyrkböckerna".
+
+### `data/artiklar/<id>.md` (artiklar med bilder, valfritt)
+En berättelse om en släkt eller ett ämne, på sidan Artiklar. Överst ett YAML-huvud mellan två rader med `---`: `titel`, `ingress`, `gren` (lista),
+`bild` (omslag, id ur `bilder.yaml`) och `ordning` (heltal). Sedan brödtext i Markdown med dessa tillägg:
+- `[[karl]]` eller `[[karl|smeden Karl]]` länkar till en person. Levande personer får varken länkas eller nämnas.
+- `![[stationen]]` på en egen rad visar en bild ur `bilder.yaml` med bildtext och fotograf.
+- `[^vimmerby-c-1909]` direkt efter ett påstående ger en liten siffra och en rad i källistan längst ner. Minst en krävs.
+- `{{led:karl}}` på en egen rad visar linjen från personen fram till det yngsta ledet som inte lever, med konfidens per led.
+Skriv ut vad som är osäkert i löptexten och ge aldrig en artikel högre säkerhet än personfilen har. Ny uppgift? För in den i personfilen först.
+
 ### `data/kallor.yaml`
 `id`, `titel`, `typ`, valfritt `url`, `referens` (exakt arkivreferens), `anm` och `kort` (kort namn i trädets källfilter). Typer:
 `personlig` (probandens kännedom om närmaste familj), `primär` (kyrkbok, folkräkning, bouppteckning),

@@ -82,6 +82,23 @@ def gren_mappar(projekt: dict) -> dict:
 GREN_MAPP = gren_mappar(las_projekt())
 
 
+ARTIKELMARKOR = re.compile(r"!\[\[([a-z0-9-]+)\]\]|\[\[([a-z0-9_]+)(?:\|([^\]]+))?\]\]|\[\^([a-z0-9-]+)\]|\{\{led:([a-z0-9_]+)\}\}")
+
+
+def las_artikel(f: pathlib.Path) -> dict:
+    """En artikel i data/artiklar/<id>.md: YAML-huvud mellan två rader med ---, sedan brödtext i Markdown."""
+    text = f.read_text(encoding="utf-8")
+    m = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S)
+    a = (yaml.safe_load(m.group(1)) if m else None) or {}
+    a["id"], a["brod"] = f.stem, m.group(2) if m else text
+    a["bilder"], a["lankar"], a["fotnoter"], a["leder"] = [], [], [], []
+    for bild, person, _, kalla, led in ARTIKELMARKOR.findall(a["brod"]):
+        for lista, x in (("bilder", bild), ("lankar", person), ("fotnoter", kalla), ("leder", led)):
+            if x and x not in a[lista]:
+                a[lista].append(x)
+    return a
+
+
 class Slakt:
     def __init__(self, rot: pathlib.Path = DATA):
         self.personer: dict[str, dict] = {}
@@ -98,6 +115,8 @@ class Slakt:
         self.handelser = (las_yaml(rot / "handelser.yaml") if (rot / "handelser.yaml").exists() else None) or []
         self.film = (las_yaml(rot / "film.yaml") if (rot / "film.yaml").exists() else None) or {}
         self.bilder = (las_yaml(rot / "bilder.yaml") if (rot / "bilder.yaml").exists() else None) or []
+        self.artiklar = [las_artikel(f) for f in sorted((rot / "artiklar").glob("*.md"))]
+        self.artiklar.sort(key=lambda a: (a.get("ordning", 99), a["id"]))
         self._platsindex = {}
         for x in self.platser or []:
             for n in [x.get("namn")] + (x.get("alias") or []):
@@ -511,6 +530,8 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
     for b in s.bilder:
         if not any(x in P and s.ar_levande(P[x]) for x in b.get("personer") or []):
             fritext[f"bilder.yaml, {b.get('id')}"] = f"{b.get('titel')} {b.get('anm') or ''} {b.get('skal') or ''}"
+    for a in s.artiklar:
+        fritext[f"artiklar/{a['id']}.md"] = f"{a.get('titel')} {a.get('ingress')} {a['brod']}"
     for pid, text in fritext.items():
         for q in levande:
             ord_ = q["namn"].split()
@@ -589,6 +610,35 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
         for g in [b["gren"]] if isinstance(b.get("gren"), str) else b.get("gren") or []:
             if g not in GRENAR:
                 fel.append(f"{var}: okänd gren '{g}' (använd {', '.join(GRENAR)})")
+        if b.get("typ") not in (None, "dokument"):
+            fel.append(f"{var}: okänd typ '{b['typ']}' (använd dokument eller utelämna fältet)")
+    # artiklarna
+    for a in s.artiklar:
+        var = f"artiklar/{a['id']}.md"
+        if not re.fullmatch(r"[a-z0-9-]+", a["id"]):
+            fel.append(f"{var}: filnamnet får bara ha a-z, 0-9 och -")
+        for falt in ("titel", "ingress"):
+            if not a.get(falt):
+                fel.append(f"{var} saknar {falt}")
+        if not a["fotnoter"]:
+            fel.append(f"{var} saknar källhänvisningar ([^källa])")
+        for g in a.get("gren") or []:
+            if g not in GRENAR:
+                fel.append(f"{var}: okänd gren '{g}' (använd {', '.join(GRENAR)})")
+        for x in a["fotnoter"]:
+            if x not in s.kallor:
+                fel.append(f"{var}: okänd källa '{x}'")
+        for x in a["bilder"] + ([a["bild"]] if a.get("bild") else []):
+            if x not in {b.get("id") for b in s.bilder if b.get("fil")}:
+                fel.append(f"{var}: bilden '{x}' finns inte i bilder.yaml eller saknar fil")
+        for x in a["lankar"] + a["leder"]:
+            if x not in P:
+                fel.append(f"{var}: okänd person '{x}'")
+            elif s.ar_levande(P[x]):
+                fel.append(f"{var}: länkar till {x}, som räknas som levande")
+        for x in a["leder"]:
+            if x in P and not P[x].get("_vag"):
+                fel.append(f"{var}: {x} har ingen väg till probanden")
     # filmens kapitel
     kapitel = s.film.get("kapitel") or []
     kap_id = [k.get("id") for k in kapitel]
@@ -648,6 +698,7 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
                 anvanda.add(k)
                 if k not in s.kallor:
                     fel.append(f"fråga {q.get('id')}: okänd källa '{k}'")
+    anvanda |= {k for a in s.artiklar for k in a["fotnoter"]} | {k for b in s.bilder for k in b.get("kalla") or []}
     for k in s.kallor:
         if k not in anvanda:
             varn.append(f"källa {k}: används inte av någon person")

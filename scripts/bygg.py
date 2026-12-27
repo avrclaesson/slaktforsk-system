@@ -15,7 +15,7 @@ import re
 import shutil
 import unicodedata
 
-from slakt import (GREN_MAPP, GRENAR, LISTOR, ROT, SYSTEM, Slakt, artal, gedcom_datum, gren_namn, las_projekt,
+from slakt import (ARTIKELMARKOR, GREN_MAPP, GRENAR, LISTOR, ROT, SYSTEM, Slakt, artal, gedcom_datum, gren_namn, las_projekt,
                    ortsuppgifter, validera, visa_datum)
 import kpi
 
@@ -42,8 +42,8 @@ def slug(s: str) -> str:
 
 
 # ---------------------------------------------------------------- mini-markdown
-def markdown(text: str) -> str:
-    """Rubriker, listor, stycken, **fet**, *kursiv*, `kod` och [länkar](url). Räcker för loggen."""
+def markdown(text: str, sankning: int = 1) -> str:
+    """Rubriker, listor, stycken, **fet**, *kursiv*, `kod` och [länkar](url). `sankning`: hur många nivåer rubrikerna sänks."""
     def inline(s):
         s = E(s, quote=False)
         s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
@@ -69,7 +69,7 @@ def markdown(text: str) -> str:
         m_l = re.match(r"^\s*([-*]|\d+\.)\s+(.*)", rad)
         if m_h:
             tom_stycke(); stang_lista()
-            n = len(m_h.group(1)) + 1
+            n = len(m_h.group(1)) + sankning
             ut.append(f"<h{n}>{inline(m_h.group(2))}</h{n}>")
         elif m_l:
             tom_stycke()
@@ -88,7 +88,7 @@ def markdown(text: str) -> str:
 
 
 # ---------------------------------------------------------------- sidmall
-MENY = [("index.html", "Träd"), ("karta.html", "Karta"), ("personer/index.html", "Personer"), ("fragor.html", "Frågor"),
+MENY = [("index.html", "Träd"), ("karta.html", "Karta"), ("artiklar/index.html", "Artiklar"), ("personer/index.html", "Personer"), ("fragor.html", "Frågor"),
         ("grenar.html", "Grenar"), ("bilder.html", "Bilder"), ("kallor.html", "Källor"), ("logg.html", "Logg"),
         ("omraknare.html", "Omräknare")]
 
@@ -101,6 +101,8 @@ def sida(titel: str, innehall: str, aktiv: str, djup: int = 0, publik: bool = Fa
         if publik and href in ("fragor.html", "grenar.html", "logg.html"):
             continue
         if href == "bilder.html" and not (ROT / "data" / "bilder.yaml").exists():
+            continue
+        if href == "artiklar/index.html" and not any((ROT / "data" / "artiklar").glob("*.md")):
             continue
         cur = ' aria-current="page"' if href == aktiv else ""
         meny.append(f'<li><a href="{up}{href}"{cur}>{namn}</a></li>')
@@ -238,7 +240,7 @@ class Bygg:
             if vilka:
                 lista = "".join(f'<li><a href="{up}personer/{x}.html"><span class="gren {E(self.P[x]["_gren"])}"></span>'
                                 f'{self.s.visningsnamn_html(self.P[x])}<span class="vem">{E(self.s.slaktskap(x, self.dold))}</span></a></li>' for x in vilka)
-                taggar = f'<p class="taggrubrik">{"På bilden" if b.get("personer") else "Släktkoppling"}</p><ul class="taggar">{lista}</ul>'
+                taggar = f'<p class="taggrubrik">{"Personer" if b.get("typ") == "dokument" else "På bilden" if b.get("personer") else "Släktkoppling"}</p><ul class="taggar">{lista}</ul>'
         belagg = self.belagg_html(b.get("kalla") or [], up) if personer else ""
         return (f'<figure class="bild">{band}{ruta}<figcaption>{etikett}<strong>{E(b["titel"])}</strong>{anm}'
                 f'{taggar}<small>{rad}{kalla}</small>{belagg}</figcaption></figure>')
@@ -257,11 +259,86 @@ class Bygg:
         har = {self.P[x]["_gren"] for x in b.get("personer") or self.bildtaggar.get(b["id"], []) if x not in self.dold}
         return [g for g in GRENAR if g in har]
 
+    # -------------------------------------------------------- artiklar
+    def artikellank(self, pid, text=None):
+        return f'<a href="../personer/{pid}.html">{E(text) if text else self.s.visningsnamn_html(self.P[pid])}</a>'
+
+    def led_html(self, pid):
+        """Linjen från en ana fram till det sista ledet som inte är en levande person, med belägg per led."""
+        led = [self.s.proband]
+        for roll in self.P[pid]["_vag"]:
+            led.append(self.P[led[-1]]["foraldrar"][roll])
+        led = [x for x in reversed(led) if not self.s.ar_levande(self.P[x])]
+        rader = []
+        for i, x in enumerate(led):
+            p, konf = self.P[x], (self.P[led[i]].get("foraldrar") or {}).get("konfidens") if i else None
+            rader.append(f'<li class="{klass(konf) if konf else "forst"}">{self.artikellank(x)} <span class="dov">{E(self.ar(p))}</span> {mark(konf)}</li>')
+        return (f'<figure class="led"><figcaption>Linjen led för led. Märket visar hur väl släktskapen med ledet ovanför är belagd.</figcaption>'
+                f'<ol>{"".join(rader)}</ol></figure>')
+
+    def artikelsida(self, a):
+        reg = {b["id"]: b for b in self.register}
+        noter = a["fotnoter"]
+
+        def byt(m):
+            bild, person, text, kalla, led = m.groups()
+            if bild:
+                return self.artikelbild(reg[bild]) if bild in reg else ""
+            if person:
+                return self.artikellank(person, text)
+            if kalla:
+                n = noter.index(kalla) + 1
+                return f'<sup class="not"><a href="#k{n}" aria-label="Källa {n}">{n}</a></sup>'
+            return self.led_html(led)
+
+        brod = re.sub(r"<p>((?:<figure.*?</figure>\s*)+)</p>", r"\1", ARTIKELMARKOR.sub(byt, markdown(a["brod"], 0)), flags=re.S)
+        kallor = "".join(
+            f'<li id="k{i}">' + (f'<a href="{E(k["url"])}" rel="noopener">{E(k["titel"])}</a>' if k.get("url") else E(k["titel"]))
+            + f' <span class="dov">{KTYP.get(k.get("typ"), "")}</span></li>'
+            for i, k in enumerate((self.s.kallor[x] for x in noter), 1))
+        grenar = a.get("gren") or []
+        inner = f"""<article class="artikel">
+<div class="grenband">{"".join(f'<span class="gren {g}"></span>' for g in grenar)}</div>
+<p class="etikett">{" och ".join(E(GREN_NAMN[g]) for g in grenar)}</p>
+<h1>{E(a["titel"])}</h1>
+<p class="ingress">{E(a["ingress"])}</p>
+{self.artikelbild(reg[a["bild"]]) if a.get("bild") in reg else ""}
+{brod}
+<section class="noter"><h2>Källor</h2><ol>{kallor}</ol></section>
+<p><a href="index.html">Alla artiklar</a></p>
+</article>"""
+        return sida(a["titel"], inner, "artiklar/index.html", 1, self.publik)
+
+    def artiklar_om(self, pid):
+        """Rad på personsidan med artiklarna som nämner personen."""
+        l = [a for a in self.s.artiklar if pid in a["lankar"] + a["leder"]]
+        return ("<p><strong>Läs mer:</strong> " + ", ".join(f'<a href="../artiklar/{a["id"]}.html">{E(a["titel"])}</a>' for a in l) + "</p>") if l else ""
+
+    def artikelbild(self, b):
+        rad = " · ".join(E(str(x)) for x in (self.bildtid(b), b["upphov"], b["licens"]) if x)
+        kalla = f' · <a href="{E(b["url"])}">Originalet</a>' if b.get("url") else ""
+        return (f'<figure class="abild{" dokument" if b.get("typ") else ""}"><img src="../bilder/{E(b["fil"])}" alt="{E(b["titel"])}" loading="lazy">'
+                f'<figcaption>{E(b["titel"])}. {E(b.get("anm") or "")}<small>{rad}{kalla}</small></figcaption></figure>')
+
+    def artikelindex(self):
+        reg = {b["id"]: b for b in self.register}
+        kort = []
+        for a in self.s.artiklar:
+            b = reg.get(a.get("bild"))
+            grenar = a.get("gren") or []
+            kort.append(f"""<li><a href="{a['id']}.html"><span class="grenband">{"".join(f'<span class="gren {g}"></span>' for g in grenar)}</span>
+{f'<img src="../bilder/{E(b["fil"])}" alt="" loading="lazy">' if b else ""}
+<span class="text"><span class="etikett">{" och ".join(E(GREN_NAMN[g]) for g in grenar)}</span><strong>{E(a["titel"])}</strong><span>{E(a["ingress"])}</span></span></a></li>""")
+        return sida("Artiklar", f"""<h1>Artiklar</h1>
+<p class="ingress">Berättelser om släkterna i trädet. Siffrorna i texten leder till källorna längst ner på varje sida.</p>
+<ul class="artiklar">{"".join(kort)}</ul>""", "artiklar/index.html", 1, self.publik)
+
     def bildsida(self):
-        slakt = [b for b in self.register if b.get("personer")]
-        ovr = [b for b in self.register if not b.get("personer")]
+        dok = [b for b in self.register if b.get("typ") == "dokument"]
+        slakt = [b for b in self.register if b.get("personer") and b not in dok]
+        ovr = [b for b in self.register if not b.get("personer") and b not in dok]
         delar = "".join(f'<h2>{r}</h2><div class="bilder">{"".join(self.bild_html(b, 0, True) for b in l)}</div>'
-                        for r, l in (("Människor och hem", slakt), ("Platser i släktens historia", ovr)) if l)
+                        for r, l in (("Människor och hem", slakt), ("Platser i släktens historia", ovr), ("Ur kyrkböckerna", dok)) if l)
         return sida("Bilder", f"""<h1>Bilder</h1>
 <p>Foton ur museernas samlingar. Platsbilderna är ofta tagna långt efter händelserna; under titeln står när fotot togs.
 Färgen visar vilken gren bilden hör till, och namnen leder till personernas sidor. Under namnet står hur personen är släkt.</p>
@@ -666,6 +743,7 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
 <h1>{self.s.visningsnamn_html(p)}</h1>
 {tilltal}<p>{mark(self.s.konfidens(p))}{self.stammark(p)}</p>
 {foton}
+{self.artiklar_om(pid)}
 {fakta}
 {museer}
 <div class="fakta-grid" style="margin-top:1.5rem">
@@ -920,6 +998,11 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
             if pid not in self.dold:
                 w(f"personer/{pid}.html", self.personsida(pid))
         w("kallor.html", self.kallsida())
+        if self.s.artiklar:
+            (UT / "artiklar").mkdir()
+            w("artiklar/index.html", self.artikelindex())
+            for a in self.s.artiklar:
+                w(f"artiklar/{a['id']}.html", self.artikelsida(a))
         if (ROT / "data" / "bilder.yaml").exists():
             w("bilder.html", self.bildsida())
         if not self.publik:

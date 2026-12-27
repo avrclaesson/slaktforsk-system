@@ -38,6 +38,7 @@ miljöns tillåtna värdar, även `riksarkivet-ra-mcp.hf.space` för Riksarkivet
 | `data/kallor.yaml` | Källregister |
 | `data/platser.yaml` | Orternas koordinater för kartan |
 | `data/handelser.yaml` | Nyckelhändelser i kartans film |
+| `data/artiklar/` | Artiklar med bilder om släkter och ämnen (valfritt) |
 | `data/fragor.yaml` | Öppna frågor, nästa steg, döda spår |
 | `grenar/<gren>/` | En mapp per gren: specialistkontext, nuläge, logg och bilagor |
 | `research/logg.md` | Gemensam forskningslogg |
