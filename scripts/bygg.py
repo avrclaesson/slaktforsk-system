@@ -690,8 +690,8 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
         return sida("Personer", "\n".join(delar), "personer/index.html", 1, self.publik)
 
     def namndelar(self):
-        """{'slakt' | 'son' | 'for': {namn: {person-id}}} ur synliga personers namn. Son- och dotternamn hålls
-        isär från släktnamnen. Ett släktnamn känns igen på att det står sist i någons namn eller är ett flicknamn."""
+        """{'slakt' | 'son' | 'man' | 'kvinna': {namn: {person-id}}} ur synliga personers namn. Son- och dotternamn hålls
+        isär från släktnamnen, och förnamnen delas efter bärarens kön. Ett släktnamn känns igen på att det står sist i någons namn eller är ett flicknamn."""
         son = re.compile(r"\w(sson|son|dotter|poika|tytär)$|^(Andreae|Canuti|Edvardi|Erici|Johannis|Laurentii|Magni|Nicolai|Olai|Petri|Simonis)$")
         ord_ = {}
         for pid, p in self.P.items():
@@ -702,15 +702,17 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
         delar = lambda o: o.split("-")
         slakt = {d for o in ord_.values() if len(o) > 1 and o[-1] not in forsta for d in delar(o[-1])}
         slakt |= {self.P[pid]["fodd_namn"] for pid in ord_ if self.P[pid].get("fodd_namn")}
-        ut = {"slakt": {}, "son": {}, "for": {}}
+        ut = {"slakt": {}, "son": {}, "man": {}, "kvinna": {}}
         for pid, o in ord_.items():
-            ut["for"].setdefault(o[0], set()).add(pid) if o and o[0] else None
+            fornamn = ut["kvinna" if self.P[pid]["kon"] == "F" else "man"]
+            if o and o[0]:
+                fornamn.setdefault(o[0], set()).add(pid)
             efter = [self.P[pid]["fodd_namn"]] if self.P[pid].get("fodd_namn") else []
             for x in o[1:]:
                 if son.search(x) or all(d in slakt for d in delar(x)):
                     efter += delar(x)
                 else:
-                    ut["for"].setdefault(x, set()).add(pid)
+                    fornamn.setdefault(x, set()).add(pid)
             for d in efter:
                 ut["son" if son.search(d) else "slakt"].setdefault(d, set()).add(pid)
         return ut
@@ -728,7 +730,8 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
         for typ, rubrik, text in (
                 ("slakt", "Släktnamn", "Namn som ärvts eller tagits, också flicknamn. Dubbelnamn är uppdelade."),
                 ("son", "Son- och dotternamn", "Namn efter faderns förnamn. De äldre ärvdes inte, så samma namn betyder inte att personerna är släkt."),
-                ("for", "Förnamn", "Alla förnamn, även andra- och tredjenamn. Olika stavningar står var för sig.")):
+                ("man", "Mansnamn", "Männens förnamn, även andra- och tredjenamn. Olika stavningar står var för sig."),
+                ("kvinna", "Kvinnonamn", "Kvinnornas förnamn, även andra- och tredjenamn. Olika stavningar står var för sig.")):
             namn = self.namndelar()[typ]
             rader = []
             for n in sorted(namn, key=alfabet):
