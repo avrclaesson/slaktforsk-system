@@ -239,8 +239,15 @@ class Bygg:
                 lista = "".join(f'<li><a href="{up}personer/{x}.html"><span class="gren {E(self.P[x]["_gren"])}"></span>'
                                 f'{self.s.visningsnamn_html(self.P[x])}<span class="vem">{E(self.s.slaktskap(x, self.dold))}</span></a></li>' for x in vilka)
                 taggar = f'<p class="taggrubrik">{"På bilden" if b.get("personer") else "Släktkoppling"}</p><ul class="taggar">{lista}</ul>'
+        belagg = self.belagg_html(b.get("kalla") or [], up) if personer else ""
         return (f'<figure class="bild">{band}{ruta}<figcaption>{etikett}<strong>{E(b["titel"])}</strong>{anm}'
-                f'{taggar}<small>{rad}{kalla}</small></figcaption></figure>')
+                f'{taggar}<small>{rad}{kalla}</small>{belagg}</figcaption></figure>')
+
+    def belagg_html(self, ids, up=""):
+        """Diskret källrad: källornas korta namn, med länk till källan eller till dess rad på källsidan."""
+        lankar = [f'<a href="{E(k["url"]) if k.get("url") else f"{up}kallor.html#{E(i)}"}">{E(k.get("kort") or k["titel"])}</a>'
+                  for i, k in ((i, self.s.kallor[i]) for i in ids if i in self.s.kallor)]
+        return f'<small>{"Källa" if len(lankar) == 1 else "Källor"}: {", ".join(lankar)}</small>' if lankar else ""
 
     def bildgrenar(self, b):
         """Bildens grenar: fältet gren, annars grenarna för personerna på bilden eller i filmens händelse."""
@@ -374,7 +381,7 @@ Färgen visar vilken gren bilden hör till, och namnen leder till personernas si
             p = self.P[x]
             ord_ = p["namn"].split()
             tilltal = p["tilltal"] if p.get("tilltal") and self.s.tilltal_i_namn(p) else ord_[0]
-            return {"namn_html": self.s.visningsnamn_html(p), "kort": f"{tilltal} {ord_[-1]}", "sida": f"personer/{x}.html", "gren": p["_gren"], "gen": p["_generation"]}
+            return {"namn_html": self.s.visningsnamn_html(p), "kort": p.get("kortnamn") or f"{tilltal} {ord_[-1]}", "sida": f"personer/{x}.html", "gren": p["_gren"], "gen": p["_generation"]}
 
         bilder = {b["id"]: {"fil": f'bilder/{b["fil"]}', "titel": b["titel"], "rad": " · ".join(str(x) for x in (
                   self.bildtid(b), b["upphov"], b["licens"]) if x)} for b in self.register if b.get("fil")}
@@ -404,12 +411,13 @@ Färgen visar vilken gren bilden hör till, och namnen leder till personernas si
             if k.get("slut") or len(led) > 1:
                 scener.append(tom | {"typ": "slut", "kap": n, "gren": gren, "ar": l[-1]["ar"], "titel": "Så når linjen fram" if not self.publik else "Så går linjen",
                                      "text": (k.get("slut") or "").strip(), "led": led})
-        # sista scenen: far- och morföräldrarna, föräldrarna och probanden
+        # sista scenen: far- och morföräldrarna, föräldrarna och probanden (eller personerna i slut.personer, t.ex. med syskon)
         rader, rad = [], [next(x for x, p in self.P.items() if p["_relation"] == "Proband")]
         for _ in range(3):
             rader.insert(0, rad)
             rad = [f for x in rad for f in self.s.foraldrar(x)]
-        if [len(r) for r in rader] == [4, 2, 1] and not self.dold & {x for r in rader for x in r}:
+        rader[-1] = (F.get("slut") or {}).get("personer") or rader[-1]
+        if [len(r) for r in rader[:2]] == [4, 2] and not self.dold & {x for r in rader for x in r}:
             S = F.get("slut") or {}
             scener.append(tom | {"typ": "final", "kap": None, "gren": "stam", "ar": dt.date.today().year, "titel": S.get("titel") or "Här möts linjerna",
                                  "text": (S.get("text") or "").strip(), "trad": [[kort(x) for x in r] for r in rader]})

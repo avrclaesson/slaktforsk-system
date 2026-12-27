@@ -29,6 +29,7 @@ id: karl
 namn: Karl Johan Andersson          # namnet enligt källan, inte släktens version. Gård, by och titel hör inte hit: skriv "Olof Jonsson" och lägg byn i ort
 kon: M                            # M | F
 tilltal: Johan                    # valfritt; fetstil om det ingår i namnet, annars inom parentes
+kortnamn: Johan Andersson         # valfritt, namnet på filmens små kort (annars tilltalsnamn + sista efternamnet)
 fodd_namn: Nilsson                # flicknamn, valfritt
 andra_namn: [Carl Johan (stavning i SvB 1950)]
 levande: false                    # true | false | okänt  (okänt + född < 100 år sedan = levande)
@@ -83,7 +84,7 @@ resa i ordning), `personer`, `kalla`, `konfidens`. Bara sådant som redan har st
 om något är sägen eller osäkert. Händelser med levande personer visas inte publikt. Lägg till en rad när ett fynd är en bra scen.
 
 ### `data/film.yaml` (filmens kapitel, valfri)
-Gör filmen till en berättelse: färgförklaring, agenda, ett kapitel per släktlinje, slutkort som visar linjen till probanden och sist hur grenarna möts.
+Gör filmen till en berättelse: färgförklaring, agenda, ett kapitel per släktlinje, slutkort som visar linjen till probanden och sist hur grenarna möts (sista raden är probanden; med `slut: {personer: [...]}` även syskon).
 Varje kapitel har `id`, `titel`, `gren`, `text` (inledning), `slut` (hur det hänger ihop med nästa) och `personer` (linjen, äldst först).
 Varje händelse pekar då på sitt kapitel med `kapitel: <id>`. Händelser med `kort: true` bildar en kort version (sikta på 5 minuter, minst en per kapitel). Börja med linjen som går längst bak. Inga namn på levande i texterna.
 
@@ -96,7 +97,7 @@ Sidan Bilder visar grenens färg och klickbara personer med släktskap räknat f
 Skriv i `anm` vad bilden visar, utifrån museets beskrivning: vilka som står var, platsen och vem som lämnat uppgifterna. Tiden visas först; saknas den står
 "Året är inte känt". Säg när dateringen är museets uppskattning.
 Skriv alltid `skal` på en platsbild: en mening om vem i släkten som hör ihop med platsen ("Karins pappa Johan föddes här"), utan namn på
-levande. Saknas `skal` visas filmens händelse i stället. Används bilden inte i filmen anger du även `gren` (`farfar`/`farmor`/`morfar`/`mormor`, eller en lista).
+levande. Ange `kalla` (käll-id ur `kallor.yaml`) för påståendet i `skal`; den visas som en liten länkad rad längst ner. Saknas `skal` visas filmens händelse i stället. Används bilden inte i filmen anger du även `gren` (`farfar`/`farmor`/`morfar`/`mormor`, eller en lista).
 
 ### `data/kallor.yaml`
 `id`, `titel`, `typ`, valfritt `url`, `referens` (exakt arkivreferens), `anm` och `kort` (kort namn i trädets källfilter). Typer:

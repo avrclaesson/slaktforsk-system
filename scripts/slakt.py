@@ -177,13 +177,12 @@ class Slakt:
             if p["_ana"]:
                 continue
             par = set(self.foraldrar(p["id"]))
-            syskon = [q for q in P.values() if q["_ana"] and q["_vag"] and par
-                      and par & set(self.foraldrar(q["id"]))]
+            syskon = [q for q in P.values() if q["_ana"] and par & set(self.foraldrar(q["id"]))]
             if syskon:
                 q = min(syskon, key=lambda q: q["_generation"])
                 ord_ = "bror" if p.get("kon") == "M" else "syster"
                 halv = "halv" if par != set(self.foraldrar(q["id"])) else ""
-                p["_relation"] = f"{q['_relation']}s {halv}{ord_}"
+                p["_relation"] = f"{q['_relation']}s {halv}{ord_}" if q["_vag"] else f"{halv}{ord_}".capitalize()
                 p["_gren"] = q["_gren"]
                 p["_generation"] = q["_generation"]
             else:
@@ -198,7 +197,7 @@ class Slakt:
         ana, bror = p, ""
         if not p["_ana"]:
             par = set(self.foraldrar(pid))
-            syskon = [q for q in P.values() if q["_ana"] and q["_vag"] and par & set(self.foraldrar(q["id"]))]
+            syskon = [q for q in P.values() if q["_ana"] and par & set(self.foraldrar(q["id"]))]
             if not syskon:
                 return ""
             ana = min(syskon, key=lambda q: q["_generation"])
@@ -584,6 +583,9 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
         for x in b.get("personer") or []:
             if x not in P:
                 fel.append(f"{var}: okänd person '{x}'")
+        for x in b.get("kalla") or []:
+            if x not in s.kallor:
+                fel.append(f"{var}: okänd källa '{x}'")
         for g in [b["gren"]] if isinstance(b.get("gren"), str) else b.get("gren") or []:
             if g not in GRENAR:
                 fel.append(f"{var}: okänd gren '{g}' (använd {', '.join(GRENAR)})")
@@ -592,6 +594,9 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
     kap_id = [k.get("id") for k in kapitel]
     if len(set(kap_id)) != len(kap_id):
         fel.append("film.yaml: två kapitel har samma id")
+    for x in (s.film.get("slut") or {}).get("personer") or []:
+        if x not in P:
+            fel.append(f"film.yaml: okänd person '{x}' i slut")
     for k in kapitel:
         var = f"film.yaml: kapitel {k.get('id', 'utan id')}"
         for falt in ("id", "titel", "text"):
