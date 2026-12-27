@@ -303,6 +303,51 @@ class Bygg:
         a = artal(datum)
         return a - 1 if a and str(datum).startswith("före") else a
 
+    def filmscener(self, pa_kartan):
+        """Filmen som en lista scener. Med data/film.yaml: agenda, sedan varje kapitel (inledning, händelser i tidsordning,
+        slutkort med linjen till probanden) och sist hur grenarna möts. Utan den: alla händelser i tidsordning."""
+        def kort(x):
+            p = self.P[x]
+            ord_ = p["namn"].split()
+            tilltal = p["tilltal"] if p.get("tilltal") and self.s.tilltal_i_namn(p) else ord_[0]
+            return {"namn_html": self.s.visningsnamn_html(p), "kort": f"{tilltal} {ord_[-1]}", "sida": f"personer/{x}.html", "gren": p["_gren"], "gen": p["_generation"]}
+
+        handelser = [{"typ": "handelse", "kap": h.get("kapitel"), "ar": artal(h["datum"]), "datum": visa_datum(h["datum"]),
+                      "titel": h["titel"], "text": h["text"].strip(), "platser": h.get("platser") or [],
+                      "personer": [x for x in h.get("personer") or [] if x in pa_kartan],
+                      "gren": next((self.P[x]["_gren"] for x in h.get("personer") or []), "stam"), "konf": h["konfidens"]}
+                     for h in sorted(self.s.handelser, key=lambda h: (artal(h["datum"]), str(h["datum"])))
+                     if not self.dold & set(h.get("personer") or [])]
+        F = self.s.film
+        delar = [(k, [h for h in handelser if h["kap"] == k["id"]]) for k in F.get("kapitel") or []]
+        delar = [(k, l) for k, l in delar if l]
+        if not delar:
+            return [h | {"kap": None} for h in handelser], []
+        tom = {"platser": [], "personer": [], "konf": "bekräftad"}
+        scener = [tom | {"typ": "agenda", "kap": None, "gren": "stam", "titel": F.get("titel") or "Så går filmen", "text": (F.get("text") or "").strip()}]
+        kapitel = []
+        for n, (k, l) in enumerate(delar):
+            gren = k.get("gren") or l[0]["gren"]
+            kapitel.append({"titel": k["titel"], "gren": gren, "sida": f"{gren.capitalize()}s sida" if gren in GRENAR else "",
+                            "fran": l[0]["ar"], "till": l[-1]["ar"], "scen": len(scener)})
+            pl = list(dict.fromkeys(x for h in l for x in h["platser"]))
+            scener.append(tom | {"typ": "kapitel", "kap": n, "gren": gren, "ar": l[0]["ar"], "titel": k["titel"], "text": k["text"].strip(), "platser": pl})
+            scener += [h | {"kap": n} for h in l]
+            led = [kort(x) for x in k.get("personer") or [] if x not in self.dold]
+            if k.get("slut") or len(led) > 1:
+                scener.append(tom | {"typ": "slut", "kap": n, "gren": gren, "ar": l[-1]["ar"], "titel": "Så når linjen fram" if not self.publik else "Så går linjen",
+                                     "text": (k.get("slut") or "").strip(), "led": led})
+        # sista scenen: far- och morföräldrarna, föräldrarna och probanden
+        rader, rad = [], [next(x for x, p in self.P.items() if p["_relation"] == "Proband")]
+        for _ in range(3):
+            rader.insert(0, rad)
+            rad = [f for x in rad for f in self.s.foraldrar(x)]
+        if [len(r) for r in rader] == [4, 2, 1] and not self.dold & {x for r in rader for x in r}:
+            S = F.get("slut") or {}
+            scener.append(tom | {"typ": "final", "kap": None, "gren": "stam", "ar": dt.date.today().year, "titel": S.get("titel") or "Här möts linjerna",
+                                 "text": (S.get("text") or "").strip(), "trad": [[kort(x) for x in r] for r in rader]})
+        return scener, kapitel
+
     def kart_json(self):
         """Platser, händelser och flyttar mellan generationer. Dolda personer tas inte med alls."""
         typ_namn = {"fodd": "Född", "dod": "Död", "begravd": "Begravd", "vigsel": "Vigsel", "sambo": "Sambo", "bostad": "Bosatt",
@@ -330,7 +375,7 @@ class Bygg:
             f, uppsk = ar.get(pid, (None, True))
             d = artal((p.get("dod") or {}).get("datum")) or artal((p.get("begravd") or {}).get("datum"))
             slut = d or (None if f is None else dt.date.today().year if self.s.ar_levande(p) else f + 75)
-            personer[pid] = {"namn": self.s.visningsnamn(p), "namn_html": self.s.visningsnamn_html(p), "gren": p["_gren"], "rel": p["_relation"], "ar": self.ar(p),
+            personer[pid] = {"namn": self.s.visningsnamn(p), "namn_html": self.s.visningsnamn_html(p), "gren": p["_gren"], "rel": p["_relation"], "gen": p["_generation"], "ar": self.ar(p),
                              "f": f, "d": slut, "uppsk": uppsk, "hem": hem[pid],
                              "sida": f"personer/{pid}.html"}
         flyttar = []
@@ -340,11 +385,7 @@ class Bygg:
                     flyttar.append({"fran": hem[x], "till": hem[pid], "p": pid, "foralder": x,
                                     "gren": self.P[x]["_gren"], "ar": ar.get(pid, (None,))[0],
                                     "konf": (self.P[pid].get("foraldrar") or {}).get("konfidens", "")})
-        film = [{"ar": artal(h["datum"]), "datum": visa_datum(h["datum"]), "titel": h["titel"], "text": h["text"].strip(),
-                 "platser": h.get("platser") or [], "personer": [x for x in h.get("personer") or [] if x in personer],
-                 "gren": next((self.P[x]["_gren"] for x in h.get("personer") or []), "stam"), "konf": h["konfidens"]}
-                for h in sorted(self.s.handelser, key=lambda h: (artal(h["datum"]), str(h["datum"])))
-                if not self.dold & set(h.get("personer") or [])]
+        film, kapitel = self.filmscener(personer)
         anvanda = {h["plats"] for h in handelser} | {x for h in film for x in h["platser"]}
         platser = [{k: x[k] for k in ("id", "namn", "lat", "lon", "precision", "anm") if k in x} for x in self.s.platser or []
                    if x["id"] in anvanda]
@@ -352,7 +393,7 @@ class Bygg:
         grenar = [{"id": g, "kort": kort.get(g, "Närmast" if g == "stam" else "Övriga")} for g in ("stam",) + GRENAR + ("övrigt",)
                   if any(q["gren"] == g for q in personer.values())]
         return {"platser": platser, "personer": personer, "handelser": handelser, "flyttar": flyttar, "grenar": grenar,
-                "film": film}
+                "film": film, "kapitel": kapitel}
 
     def kartsida(self):
         if not self.s.platser:
@@ -389,6 +430,7 @@ class Bygg:
   <input type="range" id="k-ar" step="1" aria-label="År">
   <button type="button" id="k-fram" aria-label="Nästa händelse">›</button>
 </div>
+<ol class="k-kapitel" id="k-kapitel" aria-label="Filmens kapitel" hidden></ol>
 <p class="k-status" id="k-status" aria-live="polite"></p>
 <ul class="forklaring k-forkl" aria-label="Förklaring">
   <li><svg width="22" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6"/></svg>Större cirkel = fler personer</li>
@@ -396,7 +438,7 @@ class Bygg:
   <li><svg width="30" height="16" aria-hidden="true"><path d="M2 8H28"/></svg>Bekräftad släktlänk</li>
   <li><svg width="30" height="16" aria-hidden="true"><path d="M2 8H28" stroke-dasharray="4 4"/></svg>Ej bekräftad</li>
 </ul>
-<section id="k-handelser" hidden><h2>Händelser i filmen</h2><ol class="k-hlista" id="k-hlista"></ol></section>
+<section id="k-handelser" hidden><h2>Filmens innehåll</h2><div id="k-hlista"></div></section>
 <h2>Alla platser</h2>
 <ul class="k-lista" id="k-lista"></ul>
 <p class="dov">Linjerna går från förälderns hemort till barnets. Koordinaterna är ungefärliga och visar orten,

@@ -27,12 +27,14 @@
 
   // ---------------------------------------------------------------- urval
   const av = new Set();
-  let lage = "alla", ar = 0, t = d3.zoomIdentity, W = 0, H = 0, vald = null, fokusTillbaka = null, spelar = false, scen = null;
+  let lage = "alla", ar = 0, t = d3.zoomIdentity, W = 0, H = 0, vald = null, fokusTillbaka = null, spelar = false, scen = null, kap = null;
   const ihop = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* Vilka händelser syns nu? Ett visst år: var och en som levde då, på sin senast kända plats. */
   function synliga() {
-    const h = K.handelser.filter(h => !av.has(PE[h.p].gren));
+    // i ett kapitel visas bara den gren som kapitlet handlar om
+    const bara = kap === null ? null : K.kapitel[kap].gren;
+    const h = K.handelser.filter(h => !av.has(PE[h.p].gren) && (!bara || PE[h.p].gren === bara));
     if (lage === "alla") return h;
     const per = d3.group(h, x => x.p), ut = [];
     for (const [p, l] of per) {
@@ -99,7 +101,7 @@
     // flyttar mellan generationer
     const var_ = {};
     gr.forEach(g => g.platser.forEach(p => { var_[p.id] = g; }));
-    const fl = $("k-flyttar").checked ? K.flyttar.filter(f => !av.has(f.gren) && !av.has(PE[f.p].gren) && var_[f.fran] && var_[f.till]
+    const fl = $("k-flyttar").checked ? K.flyttar.filter(f => !av.has(f.gren) && !av.has(PE[f.p].gren) && (kap === null || f.gren === K.kapitel[kap].gren) && var_[f.fran] && var_[f.till]
       && var_[f.fran] !== var_[f.till] && (lage === "alla" || (f.ar <= ar && f.ar > ar - 40))) : [];
     const lin = d3.rollups(fl, v => ({ n: v.length, sakert: v.some(f => f.konf === "bekräftad"), f: v[0] }),
       f => [var_[f.fran].id, var_[f.till].id, f.gren].join("|"));
@@ -229,7 +231,7 @@
 
   const fodda = Object.values(PE).map(p => p.f).filter(Boolean), arI = new Date().getFullYear();
   const reglage = $("k-ar");
-  reglage.min = Math.floor(d3.min([...fodda, ...K.film.map(f => f.ar)]) / 10) * 10;
+  reglage.min = Math.floor(d3.min([...fodda, ...K.film.map(f => f.ar).filter(Boolean)]) / 10) * 10;
   reglage.max = arI;
   reglage.value = reglage.min;
   function sattLage(l) {
@@ -241,76 +243,112 @@
   }
   function sattAr(a) { ar = Math.max(+reglage.min, Math.min(arI, a)); reglage.value = ar; sattLage("tid"); uppdatera(); }
   document.querySelectorAll("input[name=lage]").forEach(i => i.addEventListener("change", () => {
-    paus(); visaText(null);
+    paus(); kap = null; visaText(null);
     if (i.value === "alla") { sattLage("alla"); uppdatera(); } else sattAr(+reglage.value === +reglage.min ? 1900 : +reglage.value);
   }));
   reglage.addEventListener("input", () => {
     paus();
+    kap = null;
     sattAr(+reglage.value);
-    visaText(K.film.findLast(f => f.ar === ar) || null);
+    visaText(K.film.findLast(f => f.typ === "handelse" && f.ar === ar) || null);
+    if (scen) pos = K.film.indexOf(scen);
+    else if (!K.kapitel.length) pos = K.film.findLastIndex(f => f.ar < ar);
   });
 
   // ---------------------------------------------------------------- filmen
-  /* Åren rullar, och vid varje händelse i data/handelser.yaml stannar filmen, flyttar kameran och visar texten. */
-  const AR_PER_S = 14;
-  const synlig = f => !f.personer.length || f.personer.some(p => !av.has(PE[p].gren));
+  /* K.film är en lista scener: agenda, kapitel, händelser, slutkort och final (se filmscener i bygg.py). Filmen går från scen
+     till scen. Mellan två händelser i samma kapitel rullar åren; mellan kapitlen hoppar den. */
+  const AR_PER_S = 14, MAX_RULL = 3;
+  let pos = -1; // senast visade scen
+  const synlig = f => f.typ === "handelse" ? !f.personer.length || f.personer.some(p => !av.has(PE[p].gren)) : f.kap === null || !av.has(f.gren);
+  const punkt = g => `<i class="gren ${esc(g)}"></i>`;
+  const lank = p => `<a href="${esc(p.sida)}">${punkt(p.gren)}${p.namn_html}</a>`;
+  const slakt = p => p.gen == null ? "" : p.gen < 5 ? p.rel : `${p.gen} generationer bakåt`;
+  const kapitelrader = () => `<ol class="k-agenda">${K.kapitel.map((k, i) => `<li><button type="button" data-i="${k.scen}">
+    <b>${i + 1}</b><span>${punkt(k.gren)}${esc(k.titel)}<small>${esc([k.sida, k.fran === k.till ? k.fran : `${k.fran}–${k.till}`].filter(Boolean).join(", "))}</small></span></button></li>`).join("")}</ol>`;
+  const ledrad = l => `<ol class="k-led">${l.map((p, i) => {
+    const hopp = i ? l[i - 1].gen - p.gen - 1 : 0;
+    return (hopp > 0 ? `<li class="k-hopp">${antal(hopp, "led", "led")} emellan</li>` : "") + `<li>${lank(p)}</li>`;
+  }).join("")}</ol>`;
+  const tradrader = r => `<div class="k-mote">${r.map(rad => `<div>${rad.map(p => `<span class="${esc(p.gren)}">${lank({ ...p, namn_html: esc(p.kort) })}</span>`).join("")}</div>`).join("")}</div>`;
+
   function visaText(f) {
     scen = f;
+    const k = f && f.kap !== null ? K.kapitel[f.kap] : null;
+    const rubrik = k ? `Kapitel ${f.kap + 1} av ${K.kapitel.length}` : "";
     $("k-text").hidden = !f;
-    if (f) $("k-text").innerHTML = `<p class="k-tar">${esc(f.datum)}</p><h3>${esc(f.titel)}</h3><p>${esc(f.text)}</p>
-      <p class="k-tfot">${f.konf !== "bekräftad" ? `<span class="mark ${f.konf === "osäker" ? "osaker" : "att-verifiera"}">${esc(f.konf)}</span>` : ""}
-      ${f.personer.map(p => `<a href="${esc(PE[p].sida)}"><span class="gren ${esc(PE[p].gren)}"></span>${PE[p].namn_html}</a>`).join("")}</p>`;
+    if (f) $("k-text").innerHTML = (k ? `<p class="k-kaprad">${punkt(k.gren)}${esc(rubrik)} · ${esc(f.typ === "kapitel" ? k.sida : k.titel)}</p>` : "")
+      + (f.typ === "handelse" ? `<p class="k-tar">${esc(f.datum)}</p>` : "") + `<h3>${esc(f.titel)}</h3>${f.text ? `<p>${esc(f.text)}</p>` : ""}`
+      + (f.typ === "agenda" ? kapitelrader() : "") + (f.led ? ledrad(f.led) : "") + (f.trad ? tradrader(f.trad) : "")
+      + (f.typ === "handelse" ? `<p class="k-tfot">${f.konf !== "bekräftad" ? `<span class="mark ${f.konf === "osäker" ? "osaker" : "att-verifiera"}">${esc(f.konf)}</span>` : ""}
+      ${f.personer.map(p => `<span>${lank(PE[p])} <small>${esc(slakt(PE[p]))}</small></span>`).join("")}</p>` : "");
+    if (f) $("k-text").scrollTop = 0;
+    $("k-kapitel").querySelectorAll("button").forEach((b, i) => {
+      if (kap === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+    });
     ritaResa();
   }
   function ritaResa() {
-    const pl = scen ? scen.platser.map(id => PL[id]).map(p => [t.applyX(p.x), t.applyY(p.y)]) : [];
+    const h = scen?.typ === "handelse";
+    const pl = h ? scen.platser.map(id => PL[id]).map(p => [t.applyX(p.x), t.applyY(p.y)]) : [];
     const steg = d3.pairs(pl).map(([a, b]) => {
       const dx = b[0] - a[0], dy = b[1] - a[1];
       return `M${a}Q${(a[0] + b[0]) / 2 + dy * .2},${(a[1] + b[1]) / 2 - dx * .2} ${b}`;
     });
-    const f = scen ? farg(scen.gren) : null, nyckel = scen ? K.film.indexOf(scen) : "";
+    const f = h ? farg(scen.gren) : null, nyckel = h ? K.film.indexOf(scen) : "";
     resa.selectAll("path").data(steg, (d, i) => `${nyckel}-${i}`).join("path").attr("class", "k-resa").attr("pathLength", 1)
       .style("stroke", f).attr("d", d => d);
     resa.selectAll("circle").data(pl, (d, i) => `${nyckel}-${i}`).join("circle").attr("class", "k-puls")
       .style("stroke", f).attr("cx", d => d[0]).attr("cy", d => d[1]).attr("r", 24);
   }
   function kameraTill(f) {
-    if (!f.platser.length) return;
-    const smal = W < 640;
-    passa(f.platser.map(i => PL[i]), W / (smal ? 16 : 26), 1400, false, smal || f.platser.length > 1 ? $("k-text").offsetHeight + 24 : 0);
+    const smal = W < 640, pl = f.platser.length ? f.platser.map(i => PL[i]) : f.typ === "slut" ? [] : norden.length ? norden : alltPl;
+    if (!pl.length) return;
+    const botten = smal || pl.length > 1 ? Math.min($("k-text").offsetHeight + 24, H * .6) : 0;
+    passa(pl, f.platser.length ? W / (smal ? 16 : 26) : 60, 1400, false, botten);
   }
-  function tillHandelse(f) { sattAr(f.ar); visaText(f); kameraTill(f); }
+  function tillScen(i) {
+    const f = K.film[i];
+    pos = i;
+    kap = f.kap;
+    if (f.ar) sattAr(f.ar); else { sattLage("alla"); uppdatera(); }
+    visaText(f);
+    kameraTill(f);
+  }
+  const nasta = (i, steg = 1) => { for (i += steg; K.film[i]; i += steg) if (synlig(K.film[i])) return i; return -1; };
 
-  let exakt = 0, sist = 0, stopp = 0, ko = [], fart = 1, ram = 0;
+  let exakt = 0, sist = 0, stopp = 0, fart = 1, ram = 0, takt = AR_PER_S;
+  const lastid = () => Math.min(13000, 3200 + $("k-text").textContent.replace(/\s+/g, " ").length * 38); // lagom tid att läsa
   function bild(nu) {
     if (!spelar) return;
     ram = requestAnimationFrame(bild);
     const dt = Math.min(100, nu - sist) * fart;
     sist = nu;
-    if (stopp > 0) { stopp -= dt; if (stopp > 0) return; visaText(null); }
-    if (!ko.length || ko[0].ar > ar) exakt += dt / 1000 * AR_PER_S;
-    const f = ko[0];
-    if (f && exakt >= f.ar) {
-      ko.shift();
-      exakt = f.ar;
-      tillHandelse(f);
-      stopp = 3200 + f.text.length * 38; // lagom tid att läsa
-      return;
+    if (stopp > 0) { stopp -= dt; if (stopp > 0) return; }
+    const i = nasta(pos), f = K.film[i];
+    if (!f) { klar(); return; }
+    const rulla = f.typ === "handelse" && lage === "tid" && f.kap === kap && f.ar > ar;
+    if (rulla) {
+      if (scen) { visaText(null); exakt = ar; takt = Math.max(AR_PER_S, (f.ar - ar) / MAX_RULL); }
+      exakt += dt / 1000 * takt;
+      if (exakt < f.ar) { if (Math.floor(exakt) !== ar) sattAr(Math.floor(exakt)); return; }
     }
-    if (exakt >= arI) { klar(); return; }
-    if (Math.floor(exakt) !== ar) sattAr(Math.floor(exakt));
+    tillScen(i);
+    stopp = lastid();
   }
   function spela() {
-    const om = lage === "alla" || ar >= arI;
     if (!$("info").hidden) stang();
+    const om = nasta(pos) < 0 || (pos < 0 && lage === "alla");
     spelar = true;
     $("k-spela").textContent = "Pausa";
     $("k-status").setAttribute("aria-live", "off");
-    if (om) { sattAr(+reglage.min); visaText(null); passa(norden.length ? norden : alltPl, 60, 900); }
+    if (om) {
+      pos = -1;
+      if (!K.kapitel.length) { sattAr(+reglage.min); visaText(null); passa(norden.length ? norden : alltPl, 60, 900); }
+    }
     exakt = ar;
-    // står filmen på en händelse när den startas igen läses den klart först
-    ko = K.film.filter(f => synlig(f) && f !== scen && (f.ar > ar || (f.ar === ar && (!scen || K.film.indexOf(f) > K.film.indexOf(scen)))));
-    stopp = om ? 900 : scen ? 1500 : 0;
+    // står filmen på en scen när den startas igen läses den klart först
+    stopp = !om && scen ? 1500 : 0;
     document.querySelector(".k-yta").scrollIntoView({ block: "start", behavior: ihop ? "smooth" : "auto" });
     sist = performance.now();
     ram = requestAnimationFrame(bild);
@@ -326,9 +364,11 @@
   }
   function klar() {
     paus();
-    visaText(null);
+    pos = -1;
+    kap = null;
     $("k-spela").textContent = "Spela igen";
     sattLage("alla");
+    if (scen?.typ !== "final") visaText(null);
     uppdatera();
     passa(norden.length ? norden : alltPl, 60, 1600);
   }
@@ -339,25 +379,32 @@
     $("k-fart").setAttribute("aria-label", "Hastighet: " + { 1: "normal", 2: "dubbel", .5: "halv" }[fart]);
   };
   function hoppa(steg) {
-    const l = K.film.filter(synlig), nu = scen && l.includes(scen) ? l.indexOf(scen) : null;
-    const a = lage === "alla" ? -Infinity : ar;
-    const f = nu !== null ? l[nu + steg] : steg > 0 ? l.find(f => f.ar > a) : l.findLast(f => f.ar < a);
+    const i = steg < 0 && !scen && pos >= 0 && synlig(K.film[pos]) ? pos : nasta(pos, steg);
     paus();
-    if (f) tillHandelse(f);
+    if (i >= 0 && K.film[i]) tillScen(i);
   }
   $("k-bak").onclick = () => hoppa(-1);
   $("k-fram").onclick = () => hoppa(1);
+  function valjScen(e) {
+    const b = e.target.closest("button[data-i]");
+    if (!b) return;
+    paus();
+    if (!$("info").hidden) stang();
+    tillScen(+b.dataset.i);
+    if ($("k-spela").textContent !== "Pausa") $("k-spela").textContent = "Fortsätt";
+    document.querySelector(".k-yta").scrollIntoView({ block: "start", behavior: ihop ? "smooth" : "auto" });
+  }
+  for (const id of ["k-hlista", "k-text", "k-kapitel"]) $(id).addEventListener("click", valjScen);
   if (K.film.length) {
     $("k-handelser").hidden = false;
-    $("k-hlista").innerHTML = K.film.map((f, i) =>
-      `<li><button type="button" data-i="${i}"><b>${esc(f.datum)}</b> <span><i class="gren ${esc(f.gren)}"></i>${esc(f.titel)}</span></button></li>`).join("");
-    $("k-hlista").addEventListener("click", e => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      paus();
-      if (!$("info").hidden) stang();
-      tillHandelse(K.film[+b.dataset.i]);
-      document.querySelector(".k-yta").scrollIntoView({ block: "start", behavior: ihop ? "smooth" : "auto" });
-    });
+    const rad = (f, i) => f.typ !== "handelse" ? "" :
+      `<li><button type="button" data-i="${i}"><b>${esc(f.datum)}</b> <span>${punkt(f.gren)}${esc(f.titel)}</span></button></li>`;
+    const alla = n => `<ol class="k-hlista">${K.film.map((f, i) => f.kap === n ? rad(f, i) : "").join("")}</ol>`;
+    $("k-hlista").innerHTML = !K.kapitel.length ? alla(null) : K.kapitel.map((k, n) =>
+      `<details${n ? "" : " open"}><summary>${punkt(k.gren)}${n + 1}. ${esc(k.titel)}<small>${esc(k.sida)}</small></summary>
+      <p><button type="button" class="k-knapp" data-i="${k.scen}">Börja filmen här</button></p>${alla(n)}</details>`).join("");
+    $("k-kapitel").hidden = !K.kapitel.length;
+    $("k-kapitel").innerHTML = K.kapitel.map((k, n) => `<li><button type="button" data-i="${k.scen}" class="${esc(k.gren)}"
+      aria-label="Kapitel ${n + 1}: ${esc(k.titel)}"><b>${n + 1}</b><span>${esc(k.titel)}</span></button></li>`).join("");
   } else $("k-bak").hidden = $("k-fram").hidden = true;
 })();

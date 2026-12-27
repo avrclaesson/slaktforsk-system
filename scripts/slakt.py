@@ -96,6 +96,7 @@ class Slakt:
         self.projekt = las_projekt(rot)
         self.platser = las_yaml(rot / "platser.yaml") if (rot / "platser.yaml").exists() else None
         self.handelser = (las_yaml(rot / "handelser.yaml") if (rot / "handelser.yaml").exists() else None) or []
+        self.film = (las_yaml(rot / "film.yaml") if (rot / "film.yaml").exists() else None) or {}
         self._platsindex = {}
         for x in self.platser or []:
             for n in [x.get("namn")] + (x.get("alias") or []):
@@ -129,6 +130,18 @@ class Slakt:
         prob = [p["id"] for p in P.values() if p.get("proband")]
         self.proband = prob[0] if prob else None
         self._relationer()
+
+    def ar_ana(self, a, b):
+        """Är a förälder, farförälder osv. till b?"""
+        ko, sedda = list(self.foraldrar(b)), set()
+        while ko:
+            x = ko.pop()
+            if x == a:
+                return True
+            if x not in sedda and x in self.personer:
+                sedda.add(x)
+                ko += self.foraldrar(x)
+        return False
 
     def _relationer(self):
         """Väg från proband uppåt: lista av 'far'/'mor'. Ger relation, gren och generation."""
@@ -442,13 +455,20 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
             varn.append(f"{pid}: är inte kopplad till probanden")
     # fritext hos personer som visas publikt får inte nämna levande personer
     levande = [q for q in P.values() if s.ar_levande(q)]
+    fritext = {}
     for pid, p in P.items():
         if s.ar_levande(p):
             continue
         texter = [p.get("anteckning") or ""] + [str((p.get(k) or {}).get("anm", "")) for k in FAKTA]
         texter += [str((p.get("foraldrar") or {}).get("anm", ""))]
         texter += [str(v.get("anm", "")) for lista in LISTOR for v in p.get(lista) or []]
-        text = " ".join(texter)
+        fritext[pid] = " ".join(texter)
+    for h in s.handelser:
+        if not any(x in P and s.ar_levande(P[x]) for x in h.get("personer") or []):
+            fritext[f"handelser.yaml, {h.get('titel')}"] = f"{h.get('titel')} {h.get('text')}"
+    fritext["film.yaml"] = " ".join(str(x.get(f) or "") for x in [s.film, s.film.get("slut") or {}, *(s.film.get("kapitel") or [])]
+                                    for f in ("titel", "text", "slut") if isinstance(x.get(f), str))
+    for pid, text in fritext.items():
         for q in levande:
             ord_ = q["namn"].split()
             namn = {q["namn"], f"{ord_[0]} {ord_[-1]}"}
@@ -497,6 +517,30 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
             for x in h.get(namn) or []:
                 if x not in kanda:
                     fel.append(f"{var}: okänt id '{x}' i {namn}")
+    # filmens kapitel
+    kapitel = s.film.get("kapitel") or []
+    kap_id = [k.get("id") for k in kapitel]
+    if len(set(kap_id)) != len(kap_id):
+        fel.append("film.yaml: två kapitel har samma id")
+    for k in kapitel:
+        var = f"film.yaml: kapitel {k.get('id', 'utan id')}"
+        for falt in ("id", "titel", "text"):
+            if not k.get(falt):
+                fel.append(f"{var} saknar {falt}")
+        if k.get("gren") and k["gren"] not in GRENAR:
+            fel.append(f"{var} har okänd gren '{k['gren']}'")
+        led = k.get("personer") or []
+        for x in led:
+            if x not in P:
+                fel.append(f"{var}: okänd person '{x}'")
+        for a, b in zip(led, led[1:]):
+            if a in P and b in P and not s.ar_ana(a, b):
+                fel.append(f"{var}: '{a}' är inte ana till '{b}'")
+        if not any(h.get("kapitel") == k.get("id") for h in s.handelser):
+            varn.append(f"{var} har inga händelser och visas inte")
+    for i, h in enumerate(s.handelser):
+        if kapitel and h.get("kapitel") not in kap_id:
+            fel.append(f"handelser.yaml: händelse {i + 1} ({h.get('titel')}) saknar giltigt kapitel ur film.yaml")
     ids_fr = set()
     for q in s.fragor:
         if q.get("id") in ids_fr:

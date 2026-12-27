@@ -82,6 +82,11 @@ Nyckelhändelser som filmen stannar vid: `datum`, `titel`, `text` (en–två men
 resa i ordning), `personer`, `kalla`, `konfidens`. Bara sådant som redan har stöd i personfilerna. Skriv ut i texten
 om något är sägen eller osäkert. Händelser med levande personer visas inte publikt. Lägg till en rad när ett fynd är en bra scen.
 
+### `data/film.yaml` (filmens kapitel, valfri)
+Gör filmen till en berättelse: agenda, ett kapitel per släktlinje, slutkort som visar linjen till probanden och sist hur grenarna möts.
+Varje kapitel har `id`, `titel`, `gren`, `text` (inledning), `slut` (hur det hänger ihop med nästa) och `personer` (linjen, äldst först).
+Varje händelse pekar då på sitt kapitel med `kapitel: <id>`. Börja med linjen som går längst bak. Inga namn på levande i texterna.
+
 ### `data/kallor.yaml`
 `id`, `titel`, `typ`, valfritt `url`, `referens` (exakt arkivreferens), `anm` och `kort` (kort namn i trädets källfilter). Typer:
 `personlig` (probandens kännedom om närmaste familj), `primär` (kyrkbok, folkräkning, bouppteckning),

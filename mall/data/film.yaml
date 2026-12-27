@@ -1,0 +1,17 @@
+# Kartans film som en berättelse i kapitel (valfritt). Utan kapitel visas alla händelser i tidsordning.
+# Filmen börjar med en agenda, tar ett kapitel i taget och slutar med hur grenarna möts i probanden.
+# Varje händelse i handelser.yaml ska då ha "kapitel: <id>". Följ en släktlinje per kapitel, äldsta grenen först.
+# Skriv inte ut namn på levande i texterna: de döljs inte i den publika versionen. Namnen i "personer" döljs automatiskt.
+#
+# titel: Från Exempelby till idag
+# text: En mening om vad filmen visar.
+# kapitel:
+#   - id: exempel
+#     titel: Bönderna i Exempelby
+#     gren: mormor
+#     text: Vilka de var, var de bodde och varför vi börjar här.
+#     slut: Hur linjen går vidare till nästa kapitel eller till probanden.
+#     personer: [aldsta_personen, viktig_lank, proband]   # äldst först; var och en ska vara ana till nästa
+# slut:
+#   titel: Här möts linjerna
+#   text: En avslutande mening.
