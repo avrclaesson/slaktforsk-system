@@ -135,6 +135,7 @@ class Slakt:
         P = self.personer
         for p in P.values():
             p["_vag"] = None
+            p["_vagar"] = []
         if not self.proband:
             return
         P[self.proband]["_vag"] = []
@@ -147,6 +148,7 @@ class Slakt:
                 if x in P and P[x]["_vag"] is None:
                     P[x]["_vag"] = P[pid]["_vag"] + [roll]
                     ko.append(x)
+        self._alla_vagar(self.proband, [])
         for p in P.values():
             v = p["_vag"]
             if v is not None:
@@ -174,6 +176,29 @@ class Slakt:
                 p["_relation"] = "Släkting"
                 p["_gren"] = "övrigt"
                 p["_generation"] = None
+
+    def _alla_vagar(self, pid, vag):
+        """Alla vägar från probanden till varje ana, som listor av id. Mer än en väg betyder anförlust."""
+        vag = vag + [pid]
+        self.personer[pid]["_vagar"].append(vag)
+        for x in self.foraldrar(pid):
+            if x not in vag:
+                self._alla_vagar(x, vag)
+
+    def vagar(self, p) -> list[list[str]]:
+        """Vägarna till en ana som kommer in från flera håll, annars tom lista. Varje väg går från anan
+        ned till den ättling där alla vägarna möts."""
+        alla = sorted(p["_vagar"], key=len)
+        if len(alla) < 2:
+            return []
+        n = 0
+        while len({v[n] for v in alla}) == 1:
+            n += 1
+        return [v[n - 1:][::-1] for v in alla]
+
+    def delar_linjer(self, p) -> bool:
+        """Sant när linjerna delar sig just här: minst två av barnen är anor."""
+        return len({v[-2] for v in p["_vagar"] if len(v) > 1}) > 1
 
     # ------------------------------------------------------------ platser
     def hitta_plats(self, *texter) -> tuple[str | None, bool]:

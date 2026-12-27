@@ -11,6 +11,11 @@
   const kallruta = document.getElementById("kallruta");
   const harKalla = p => !kallval.value || (p.kallor || []).includes(kallval.value);
 
+  const vagruta = document.getElementById("vagruta");
+  let vagmal = null; // anan vars vägar är markerade i trädet
+  const paVag = p => !vagmal || vagmal.vagar.some(v => v.includes(p.id));
+  const nedtonad = p => !harKalla(p) || !paVag(p);
+
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // namn_html är redan säker HTML från bygg.py, med tilltalsnamnet i fetstil.
   const klass = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "-");
@@ -24,12 +29,13 @@
   function kortHtml(d) {
     const p = d.data.data.p;
     const info = [p.ar, p.ort].filter(Boolean).join(" · ");
-    return `<div class="card-inner kort ${klass(p.gren)} ${p.platshallare ? "platshallare" : ""} ${p.stamfader ? "stamfader" : ""} ${harKalla(p) ? "" : "utanfor"}" data-pid="${esc(p.id)}">
+    return `<div class="card-inner kort ${klass(p.gren)} ${p.platshallare ? "platshallare" : ""} ${p.stamfader ? "stamfader" : ""} ${nedtonad(p) ? "utanfor" : ""} ${vagmal === p ? "vagmal" : ""}" data-pid="${esc(p.id)}">
       <span class="k-konf ${klass(p.konfidens)}" title="${esc(p.konfidens)}"></span>
       <div class="k-rel">${esc(p.relation)}</div>
       <div class="k-namn">${p.namn_html}</div>
       ${info ? `<div class="k-info">${esc(info)}</div>` : ""}
       ${p.stamfader ? `<div class="k-stam">★ ${esc(p.stamfader)}</div>` : ""}
+      ${p.vagar.length ? `<span class="mark vagar">${p.vagar.length} vägar</span>` : ""}
     </div>`;
   }
 
@@ -55,6 +61,9 @@
       <div class="etikett"><span class="gren ${klass(p.gren)}"></span>${esc(p.relation)}</div>
       <h2 id="info-rubrik" tabindex="-1">${p.namn_html}</h2>
       ${p.stamfader ? `<p><span class="mark stamfader">★ ${esc(p.stamfader)}</span></p>` : ""}
+      ${p.vagar.length ? `<p class="etikett">Ana på ${p.vagar.length} vägar</p>
+        <ol class="vagar">${p.vagar.map(v => `<li>${v.map(namnLank).join(" → ")}</li>`).join("")}</ol>
+        <p><button type="button" class="knapp" id="visa-vagar">Visa vägarna i trädet</button></p>` : ""}
       ${rader ? `<dl>${rader}</dl>` : ""}
       ${p.sammanfattning ? `<p>${esc(p.sammanfattning)}</p>` : ""}
       ${liv ? `<p class="etikett">Livshistoria</p><ul class="liv">${liv}</ul>` : ""}
@@ -69,6 +78,8 @@
       chart.updateTree({});
       visaInfo(x);
     }));
+    const knapp = document.getElementById("visa-vagar");
+    if (knapp) knapp.onclick = () => visaVagar(p);
     panel.hidden = false;
     if (fokus) document.getElementById("info-rubrik").focus();
   }
@@ -101,12 +112,49 @@
   chart.updateMainId(D.start);
   chart.updateTree({ initial: true });
 
+  // Vägarna till en ana som kommer in från flera håll: trädet centreras där linjerna möts och övriga kort tonas ned.
+  function tona() {
+    document.querySelectorAll("#FamilyChart .kort[data-pid]").forEach(e => {
+      const p = BY[e.dataset.pid];
+      e.classList.toggle("utanfor", nedtonad(p));
+      e.classList.toggle("vagmal", vagmal === p);
+    });
+  }
+  function visaVagar(p) {
+    vagmal = p;
+    const mote = p.vagar[0].at(-1);
+    panel.hidden = true;
+    val.value = mote;
+    chart.updateMainId(mote);
+    chart.updateTree({}); // hela trädet, så att båda vägarna syns även på små skärmar
+    tona();
+    vagruta.innerHTML = `<p><strong>${p.vagar.length} vägar till ${p.namn_html}</strong><br>
+      Linjerna möts hos ${BY[mote].namn_html}. Övriga kort är nedtonade.</p>
+      <ol class="vagar">${p.vagar.map(v => `<li>${v.map(x => esc(BY[x].namn)).join(" → ")}</li>`).join("")}</ol>
+      <p><button type="button" class="knapp">Visa alla kort igen</button></p>`;
+    vagruta.querySelector("button").onclick = () => {
+      vagmal = null;
+      vagruta.hidden = true;
+      tona();
+      val.focus();
+    };
+    vagruta.hidden = false;
+    vagruta.scrollIntoView({ block: "start" });
+  }
+
   // Stamfäder först i listan, så att man kan hoppa direkt till dem.
   const stam = D.personer.filter(p => p.stamfader).sort((a, b) => a.sortering - b.sortering);
   if (stam.length) {
     const g = document.createElement("optgroup");
     g.label = "Stamfäder";
     for (const p of stam) g.append(new Option(`★ ${p.stamfader.split(": ").slice(1).join(": ")} – ${p.namn}`, p.id));
+    val.append(g);
+  }
+  const flera = D.personer.filter(p => p.delar).sort((a, b) => a.sortering - b.sortering);
+  if (flera.length) {
+    const g = document.createElement("optgroup");
+    g.label = "Anor från flera håll";
+    for (const p of flera) g.append(new Option(`${p.namn} – ${p.vagar.length} vägar`, p.id));
     val.append(g);
   }
   for (const p of [...D.personer].sort((a, b) => a.sortering - b.sortering)) {
@@ -130,8 +178,7 @@
     kallval.append(o);
   }
   function visaKalla() {
-    document.querySelectorAll("#FamilyChart .kort[data-pid]").forEach(e =>
-      e.classList.toggle("utanfor", !harKalla(BY[e.dataset.pid])));
+    tona();
     const k = (D.kallor || []).find(x => x.id === kallval.value);
     kallruta.hidden = !k;
     if (!k) { kallruta.innerHTML = ""; return; }

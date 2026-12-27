@@ -64,7 +64,7 @@ terminalen och `python3 system/scripts/kpi.py --hamta` uppdaterar serien från S
 gata som källan skriver den; `forsamling` = hemförsamlingen; `ort` = stad/socken.
 
 Datum: `ÅÅÅÅ`, `ÅÅÅÅ-MM`, `ÅÅÅÅ-MM-DD`, med prefix `ca `, `före ` eller `efter ` (alltid i citattecken).
-Relation ("Farfars mor"), gren och generation **räknas ut** från `foraldrar`; skriv dem inte.
+Relation ("Farfars mor"), gren och generation **räknas ut** från `foraldrar`; skriv dem inte. Även anor som kommer in från flera håll hittas automatiskt: kortet får "2 vägar", och vägarna kan visas i trädet.
 
 ### `data/platser.yaml` (kartan)
 En post per plats: `id`, `namn`, `lat`, `lon`, `precision` (`exakt` | `by` | `ort` | `socken`) och valfria

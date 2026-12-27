@@ -247,6 +247,7 @@ class Bygg:
                 "konfidens": "" if dold else self.s.konfidens(p),
                 "platshallare": bool(p.get("platshallare")),
                 "stamfader": "" if dold else self.s.stamtext(p),
+                "vagar": self.s.vagar(p), "delar": self.s.delar_linjer(p),
                 "sammanfattning": "" if dold else (p.get("anteckning") or "").strip().split("\n")[0],
                 "tilltal": "" if dold else p.get("tilltal", ""),
                 "fodd_namn": "" if dold else p.get("fodd_namn", ""),
@@ -421,6 +422,8 @@ inte gården eller huset. Kartunderlag: Natural Earth.</p>"""
                   '<li><span class="mark osaker">osäker</span></li><li><span class="mark platshallare">okänd person</span></li>')
         if any(p.get("stamfader") for pid, p in self.P.items() if pid not in self.dold):
             forkl += '<li><span class="mark stamfader">★ Stamfader</span></li>'
+        if any(self.s.vagar(p) for p in self.P.values()):
+            forkl += '<li><span class="mark vagar">2 vägar</span> ana från flera håll</li>'
         inner = f"""<h1>Släktträd</h1>
 {f'<p class="ingress">{BESKRIVNING}</p>' if BESKRIVNING else ''}
 <p class="ingress">Fyra grenar bakåt från probanden. Klicka på ett kort för att centrera trädet och se en sammanfattning.
@@ -431,6 +434,7 @@ Färgpricken visar hur väl personens uppgifter är belagda.</p>
   <label for="kallval">Visa källa</label> <select id="kallval"><option value="">Alla källor</option></select>
   <ul class="forklaring" aria-label="Förklaring">{forkl}</ul>
 </div>
+<section id="vagruta" class="kallruta" aria-live="polite" hidden></section>
 <section id="kallruta" class="kallruta" aria-live="polite" hidden></section>
 <div class="trad-yta">
   <div id="FamilyChart" class="f3" role="application" aria-label="Interaktivt släktträd"></div>
@@ -472,7 +476,18 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
 
     def stammark(self, p):
         t = self.s.stamtext(p)
-        return f' <span class="mark stamfader">★ {E(t)}</span>' if t else ""
+        v = self.s.vagar(p)
+        return ((f' <span class="mark stamfader">★ {E(t)}</span>' if t else "")
+                + (f' <span class="mark vagar">{len(v)} vägar</span>' if v else ""))
+
+    def vagruta(self, p):
+        """Vägarna till en ana som kommer in från flera håll."""
+        v = self.s.vagar(p)
+        if not v:
+            return ""
+        rader = "".join(f"<li>{' → '.join(self.lank(x) for x in vag)}</li>" for vag in v)
+        return (f'<section class="kort-ruta"><h2>Ana på {len(v)} vägar</h2><ol class="vagar">{rader}</ol>'
+                f'<p class="dov">Linjerna möts hos {self.lank(v[0][-1])}.</p></section>')
 
     def personsida(self, pid):
         p = self.P[pid]
@@ -528,7 +543,7 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
 {foton}
 {fakta}
 <div class="fakta-grid" style="margin-top:1.5rem">
-<section class="kort-ruta"><h2>Familj</h2>{''.join(fam) or '<p class="dov">–</p>'}
+{self.vagruta(p)}<section class="kort-ruta"><h2>Familj</h2>{''.join(fam) or '<p class="dov">–</p>'}
 {f'<h2>Andra namnformer</h2><ul>{andra}</ul>' if andra else ''}</section>
 {f'<section class="kort-ruta"><h2>Anteckning</h2><p class="anteckning">{E(p["anteckning"].strip())}</p></section>' if p.get('anteckning') else ''}
 {f'<section class="kort-ruta"><h2>Öppna frågor</h2><ul>{fragor}</ul></section>' if fragor else ''}
