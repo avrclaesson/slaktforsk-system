@@ -33,6 +33,7 @@ fodd_namn: Nilsson                # flicknamn, valfritt
 andra_namn: [Carl Johan (stavning i SvB 1950)]
 levande: false                    # true | false | okänt  (okänt + född < 100 år sedan = levande)
 platshallare: true                # okänd person, eller far där bara förnamnet är känt (patronymikon)
+stamfader: Berg                   # valfritt; släktens namn hos den som tog namnet eller är äldsta kända i släkten. Ger ★ i trädet (Stammoder för F)
 proband: true                     # exakt en person
 foraldrar:
   far: johan

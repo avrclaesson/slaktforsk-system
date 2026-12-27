@@ -24,11 +24,12 @@
   function kortHtml(d) {
     const p = d.data.data.p;
     const info = [p.ar, p.ort].filter(Boolean).join(" · ");
-    return `<div class="card-inner kort ${klass(p.gren)} ${p.platshallare ? "platshallare" : ""} ${harKalla(p) ? "" : "utanfor"}" data-pid="${esc(p.id)}">
+    return `<div class="card-inner kort ${klass(p.gren)} ${p.platshallare ? "platshallare" : ""} ${p.stamfader ? "stamfader" : ""} ${harKalla(p) ? "" : "utanfor"}" data-pid="${esc(p.id)}">
       <span class="k-konf ${klass(p.konfidens)}" title="${esc(p.konfidens)}"></span>
       <div class="k-rel">${esc(p.relation)}</div>
       <div class="k-namn">${p.namn_html}</div>
       ${info ? `<div class="k-info">${esc(info)}</div>` : ""}
+      ${p.stamfader ? `<div class="k-stam">★ ${esc(p.stamfader)}</div>` : ""}
     </div>`;
   }
 
@@ -53,6 +54,7 @@
     panelInnehall.innerHTML = `
       <div class="etikett"><span class="gren ${klass(p.gren)}"></span>${esc(p.relation)}</div>
       <h2 id="info-rubrik" tabindex="-1">${p.namn_html}</h2>
+      ${p.stamfader ? `<p><span class="mark stamfader">★ ${esc(p.stamfader)}</span></p>` : ""}
       ${rader ? `<dl>${rader}</dl>` : ""}
       ${p.sammanfattning ? `<p>${esc(p.sammanfattning)}</p>` : ""}
       ${liv ? `<p class="etikett">Livshistoria</p><ul class="liv">${liv}</ul>` : ""}
@@ -99,6 +101,14 @@
   chart.updateMainId(D.start);
   chart.updateTree({ initial: true });
 
+  // Stamfäder först i listan, så att man kan hoppa direkt till dem.
+  const stam = D.personer.filter(p => p.stamfader).sort((a, b) => a.sortering - b.sortering);
+  if (stam.length) {
+    const g = document.createElement("optgroup");
+    g.label = "Stamfäder";
+    for (const p of stam) g.append(new Option(`★ ${p.stamfader.split(": ").slice(1).join(": ")} – ${p.namn}`, p.id));
+    val.append(g);
+  }
   for (const p of [...D.personer].sort((a, b) => a.sortering - b.sortering)) {
     const o = document.createElement("option");
     o.value = p.id;

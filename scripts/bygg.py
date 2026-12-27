@@ -246,6 +246,7 @@ class Bygg:
                 "dod": "" if dold else visa_datum((p.get("dod") or {}).get("datum")),
                 "konfidens": "" if dold else self.s.konfidens(p),
                 "platshallare": bool(p.get("platshallare")),
+                "stamfader": "" if dold else self.s.stamtext(p),
                 "sammanfattning": "" if dold else (p.get("anteckning") or "").strip().split("\n")[0],
                 "tilltal": "" if dold else p.get("tilltal", ""),
                 "fodd_namn": "" if dold else p.get("fodd_namn", ""),
@@ -418,6 +419,8 @@ inte gården eller huset. Kartunderlag: Natural Earth.</p>"""
         forkl = "".join(f'<li><span class="gren {g}"></span>{E(gren_namn(PROJEKT, g, med_efternamn=False))}</li>' for g in GRENAR)
         forkl += ('<li><span class="mark bekraftad">bekräftad</span></li><li><span class="mark att-verifiera">att verifiera</span></li>'
                   '<li><span class="mark osaker">osäker</span></li><li><span class="mark platshallare">okänd person</span></li>')
+        if any(p.get("stamfader") for pid, p in self.P.items() if pid not in self.dold):
+            forkl += '<li><span class="mark stamfader">★ Stamfader</span></li>'
         inner = f"""<h1>Släktträd</h1>
 {f'<p class="ingress">{BESKRIVNING}</p>' if BESKRIVNING else ''}
 <p class="ingress">Fyra grenar bakåt från probanden. Klicka på ett kort för att centrera trädet och se en sammanfattning.
@@ -454,7 +457,7 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
             for p in ps:
                 pid = p["id"]
                 dold = pid in self.dold
-                rader.append(f"""<tr><th scope="row">{self.lank(pid, 1)}</th>
+                rader.append(f"""<tr><th scope="row">{self.lank(pid, 1)}{'' if dold else self.stammark(p)}</th>
 <td data-rubrik="Relation">{E(p['_relation'])}</td>
 <td data-rubrik="Född" class="tal-kol">{'' if dold else E(visa_datum((p.get('fodd') or {}).get('datum')))}</td>
 <td data-rubrik="Död" class="tal-kol">{'' if dold else E(visa_datum((p.get('dod') or {}).get('datum')))}</td>
@@ -466,6 +469,10 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
 <thead><tr><th scope="col">Namn</th><th scope="col">Relation</th><th scope="col">Född</th><th scope="col">Död</th><th scope="col">Ort</th><th scope="col">Status</th></tr></thead>
 <tbody>{''.join(rader)}</tbody></table></div>""")
         return sida("Personer", "\n".join(delar), "personer/index.html", 1, self.publik)
+
+    def stammark(self, p):
+        t = self.s.stamtext(p)
+        return f' <span class="mark stamfader">★ {E(t)}</span>' if t else ""
 
     def personsida(self, pid):
         p = self.P[pid]
@@ -517,7 +524,7 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
         inner = f"""<p class="etikett"><span class="gren {E(p['_gren'])}"></span>{E(p['_relation'])}
 {f' · generation {p["_generation"]}' if p.get('_generation') else ''}</p>
 <h1>{self.s.visningsnamn_html(p)}</h1>
-{tilltal}<p>{mark(self.s.konfidens(p))}</p>
+{tilltal}<p>{mark(self.s.konfidens(p))}{self.stammark(p)}</p>
 {foton}
 {fakta}
 <div class="fakta-grid" style="margin-top:1.5rem">

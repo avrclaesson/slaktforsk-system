@@ -224,6 +224,11 @@ class Slakt:
         return (f'<span class="har-tilltal">{html.escape(n[:m.start()])}<b>{html.escape(m.group())}</b>'
                 f'{html.escape(n[m.end():])}</span>')
 
+    @staticmethod
+    def stamtext(p) -> str:
+        """"Stamfader: Berg" eller "Stammoder: Berg" för den som är markerad med fältet stamfader, annars tomt."""
+        return f"{'Stammoder' if p['kon'] == 'F' else 'Stamfader'}: {p['stamfader']}" if p.get("stamfader") else ""
+
     def visningsnamn(self, p) -> str:
         """Namnet som ren text. Tilltalsnamnet skrivs inom parentes bara om det inte redan ingår i namnet."""
         n = p["namn"]
@@ -345,6 +350,8 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
             fel.append(f"{pid}: kon måste vara M eller F")
         if not p.get("namn"):
             fel.append(f"{pid}: saknar namn")
+        if "stamfader" in p and not (isinstance(p["stamfader"], str) and p["stamfader"].strip()):
+            fel.append(f"{pid}: stamfader ska vara släktens namn, t.ex. stamfader: Berg")
         f = p.get("foraldrar") or {}
         for roll, kon in (("far", "M"), ("mor", "F")):
             x = f.get(roll)

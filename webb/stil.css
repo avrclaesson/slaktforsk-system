@@ -61,6 +61,7 @@ h2 { margin-top: 2.2rem; font-size: 1.3rem; }
 .mark.bekraftad { color: var(--bekraftad); }
 .mark.att-verifiera { color: var(--verifiera); }
 .mark.osaker { color: var(--osaker); }
+.mark.stamfader { background: var(--text); color: var(--bg); border-color: var(--text); }
 .mark.platshallare, .mark.okand { color: var(--dov); border-style: dashed; }
 .gren { display: inline-block; inline-size: .7rem; block-size: .7rem; border-radius: 50%; margin-inline-end: .4rem; background: var(--stam); vertical-align: baseline; }
 .gren.farfar { background: var(--farfar); } .gren.farmor { background: var(--farmor); }
@@ -115,6 +116,8 @@ td.tal-kol { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .f3 .card .kort.morfar { border-inline-start-color: var(--morfar); }
 .f3 .card .kort.mormor { border-inline-start-color: var(--mormor); }
 .f3 .card .kort.platshallare { border-style: dashed; opacity: .75; }
+.f3 .card .kort.stamfader { border-color: var(--text); border-block-width: 2px; border-inline-end-width: 2px; }
+.kort .k-stam { font-size: .72rem; font-weight: 700; margin-block-start: .15rem; }
 .f3 .card-main .kort { box-shadow: 0 0 0 3px var(--lank); }
 .kort .k-namn { font-weight: 700; font-size: .92rem; line-height: 1.25; }
 /* Tilltalsnamnet i fetstil; övriga namn i normal vikt även i rubriker och kort. */
