@@ -27,7 +27,7 @@
 
   // ---------------------------------------------------------------- urval
   const av = new Set();
-  let lage = "alla", ar = 0, t = d3.zoomIdentity, W = 0, H = 0, vald = null, fokusTillbaka = null, spelar = false, scen = null;
+  let lage = "alla", ar = 0, t = d3.zoomIdentity, W = 0, H = 0, vald = null, fokusTillbaka = null, spelar = false, scen = null, intro = false;
   const ihop = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* Vilka händelser syns nu? Ett visst år: var och en som levde då, på sin senast kända plats. */
@@ -174,7 +174,7 @@
     if (fokus) $("info-rubrik").focus({ preventScroll: true });
   }
   function visa(g, el) { paus(); fokusTillbaka = el; panel(g.platser.map(p => p.id), true); $("info").scrollTop = 0; rita(); }
-  function stang() { $("info").hidden = true; $("k-text").hidden = !scen; vald = null; rita(); fokusTillbaka?.focus?.({ preventScroll: true }); }
+  function stang() { $("info").hidden = true; $("k-text").hidden = !scen && !intro; vald = null; rita(); fokusTillbaka?.focus?.({ preventScroll: true }); }
   $("info").querySelector(".stang").addEventListener("click", stang);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("info").hidden) stang(); });
   $("k-lista").addEventListener("click", e => {
@@ -256,11 +256,22 @@
   const synlig = f => !f.personer.length || f.personer.some(p => !av.has(PE[p].gren));
   function visaText(f) {
     scen = f;
+    intro = false;
     $("k-text").hidden = !f;
     if (f) $("k-text").innerHTML = `<p class="k-tar">${esc(f.datum)}</p><h3>${esc(f.titel)}</h3><p>${esc(f.text)}</p>
       <p class="k-tfot">${f.konf !== "bekräftad" ? `<span class="mark ${f.konf === "osäker" ? "osaker" : "att-verifiera"}">${esc(f.konf)}</span>` : ""}
       ${f.personer.map(p => `<a href="${esc(PE[p].sida)}"><span class="gren ${esc(PE[p].gren)}"></span>${PE[p].namn_html}</a>`).join("")}</p>`;
     ritaResa();
+  }
+  /* Filmens första bild: vad färgerna betyder. Bara grenar som är påslagna i filtret. */
+  function visaIntro() {
+    visaText(null);
+    intro = true;
+    $("k-text").innerHTML = `<h3>Färgerna visar släktens grenar</h3>
+      <ul class="k-farger">${K.grenar.filter(g => !av.has(g.id)).map(g =>
+        `<li><span class="gren ${esc(g.id)}"></span>${esc(g.kort)}</li>`).join("")}</ul>
+      <p class="dov">En cirkel med flera färger har personer från flera grenar.</p>`;
+    $("k-text").hidden = false;
   }
   function ritaResa() {
     const pl = scen ? scen.platser.map(id => PL[id]).map(p => [t.applyX(p.x), t.applyY(p.y)]) : [];
@@ -306,11 +317,15 @@
     spelar = true;
     $("k-spela").textContent = "Pausa";
     $("k-status").setAttribute("aria-live", "off");
-    if (om) { sattAr(+reglage.min); visaText(null); passa(norden.length ? norden : alltPl, 60, 900); }
+    if (om) {
+      sattAr(+reglage.min);
+      visaIntro();
+      passa(norden.length ? norden : alltPl, 60, 900, false, W < 640 ? $("k-text").offsetHeight + 24 : 0);
+    }
     exakt = ar;
     // står filmen på en händelse när den startas igen läses den klart först
     ko = K.film.filter(f => synlig(f) && f !== scen && (f.ar > ar || (f.ar === ar && (!scen || K.film.indexOf(f) > K.film.indexOf(scen)))));
-    stopp = om ? 900 : scen ? 1500 : 0;
+    stopp = om ? 6000 : intro ? 3000 : scen ? 1500 : 0;
     document.querySelector(".k-yta").scrollIntoView({ block: "start", behavior: ihop ? "smooth" : "auto" });
     sist = performance.now();
     ram = requestAnimationFrame(bild);
