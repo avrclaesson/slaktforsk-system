@@ -304,7 +304,7 @@ class Bygg:
         return a - 1 if a and str(datum).startswith("före") else a
 
     def filmscener(self, pa_kartan):
-        """Filmen som en lista scener. Med data/film.yaml: agenda, sedan varje kapitel (inledning, händelser i tidsordning,
+        """Filmen som en lista scener, med färgförklaring först. Med data/film.yaml: agenda, sedan varje kapitel (inledning, händelser i tidsordning,
         slutkort med linjen till probanden) och sist hur grenarna möts. Utan den: alla händelser i tidsordning."""
         def kort(x):
             p = self.P[x]
@@ -321,10 +321,11 @@ class Bygg:
         F = self.s.film
         delar = [(k, [h for h in handelser if h["kap"] == k["id"]]) for k in F.get("kapitel") or []]
         delar = [(k, l) for k, l in delar if l]
-        if not delar:
-            return [h | {"kap": None} for h in handelser], []
         tom = {"platser": [], "personer": [], "konf": "bekräftad"}
-        scener = [tom | {"typ": "agenda", "kap": None, "gren": "stam", "titel": F.get("titel") or "Så går filmen", "text": (F.get("text") or "").strip()}]
+        scener = [tom | {"typ": "farger", "kap": None, "gren": "stam", "titel": "Färgerna visar släktens grenar", "text": ""}] if handelser else []
+        if not delar:
+            return scener + [h | {"kap": None} for h in handelser], []
+        scener += [tom | {"typ": "agenda", "kap": None, "gren": "stam", "titel": F.get("titel") or "Så går filmen", "text": (F.get("text") or "").strip()}]
         kapitel = []
         for n, (k, l) in enumerate(delar):
             gren = k.get("gren") or l[0]["gren"]

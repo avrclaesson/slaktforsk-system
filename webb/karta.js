@@ -256,7 +256,7 @@
   });
 
   // ---------------------------------------------------------------- filmen
-  /* K.film är en lista scener: agenda, kapitel, händelser, slutkort och final (se filmscener i bygg.py). Filmen går från scen
+  /* K.film är en lista scener: färgförklaring, agenda, kapitel, händelser, slutkort och final (se filmscener i bygg.py). Filmen går från scen
      till scen. Mellan två händelser i samma kapitel rullar åren; mellan kapitlen hoppar den. */
   const AR_PER_S = 14, MAX_RULL = 3;
   let pos = -1; // senast visade scen
@@ -266,6 +266,8 @@
   const slakt = p => p.gen == null ? "" : p.gen < 5 ? p.rel : `${p.gen} generationer bakåt`;
   const kapitelrader = () => `<ol class="k-agenda">${K.kapitel.map((k, i) => `<li><button type="button" data-i="${k.scen}">
     <b>${i + 1}</b><span>${punkt(k.gren)}${esc(k.titel)}<small>${esc([k.sida, k.fran === k.till ? k.fran : `${k.fran}–${k.till}`].filter(Boolean).join(", "))}</small></span></button></li>`).join("")}</ol>`;
+  const farger = () => `<ul class="k-farger">${K.grenar.filter(g => !av.has(g.id)).map(g => `<li>${punkt(g.id)}${esc(g.kort)}</li>`).join("")}</ul>
+    <p class="dov">En cirkel med flera färger har personer från flera grenar.</p>`;
   const ledrad = l => `<ol class="k-led">${l.map((p, i) => {
     const hopp = i ? l[i - 1].gen - p.gen - 1 : 0;
     return (hopp > 0 ? `<li class="k-hopp">${antal(hopp, "led", "led")} emellan</li>` : "") + `<li>${lank(p)}</li>`;
@@ -279,7 +281,7 @@
     $("k-text").hidden = !f;
     if (f) $("k-text").innerHTML = (k ? `<p class="k-kaprad">${punkt(k.gren)}${esc(rubrik)} · ${esc(f.typ === "kapitel" ? k.sida : k.titel)}</p>` : "")
       + (f.typ === "handelse" ? `<p class="k-tar">${esc(f.datum)}</p>` : "") + `<h3>${esc(f.titel)}</h3>${f.text ? `<p>${esc(f.text)}</p>` : ""}`
-      + (f.typ === "agenda" ? kapitelrader() : "") + (f.led ? ledrad(f.led) : "") + (f.trad ? tradrader(f.trad) : "")
+      + (f.typ === "farger" ? farger() : "") + (f.typ === "agenda" ? kapitelrader() : "") + (f.led ? ledrad(f.led) : "") + (f.trad ? tradrader(f.trad) : "")
       + (f.typ === "handelse" ? `<p class="k-tfot">${f.konf !== "bekräftad" ? `<span class="mark ${f.konf === "osäker" ? "osaker" : "att-verifiera"}">${esc(f.konf)}</span>` : ""}
       ${f.personer.map(p => `<span>${lank(PE[p])} <small>${esc(slakt(PE[p]))}</small></span>`).join("")}</p>` : "");
     if (f) $("k-text").scrollTop = 0;
@@ -342,10 +344,7 @@
     spelar = true;
     $("k-spela").textContent = "Pausa";
     $("k-status").setAttribute("aria-live", "off");
-    if (om) {
-      pos = -1;
-      if (!K.kapitel.length) { sattAr(+reglage.min); visaText(null); passa(norden.length ? norden : alltPl, 60, 900); }
-    }
+    if (om) pos = -1;
     exakt = ar;
     // står filmen på en scen när den startas igen läses den klart först
     stopp = !om && scen ? 1500 : 0;
