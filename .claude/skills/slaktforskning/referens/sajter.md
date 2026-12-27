@@ -13,7 +13,7 @@ användaren klarar kontrollen i det synliga fönstret. Försök aldrig kringgå 
 | sok.riksarkivet.se | Kyrkböcker (bildvisning), Sveriges Befolkning, dödbok, BiS | Delvis (gratis konto) | Sök församling → serie → volym; navigera till år via INNEHÅLL-trädet; zooma för handstil |
 | app.arkivdigital.se | Färgfotade kyrkböcker, Sveriges Befolkning 1860–1960 (namnsök) | Ja (betal) | Bäst för namnsök i SvB; "Länktips" ger volym |
 | www.svenskagravar.se | Gravregister med gravsatta | Nej, men JS-sida | Kräver riktig webbläsare (Playwright), inte WebFetch |
-| www.gravar.se | Gravregister (andra kommuner) | Nej | Komplement till SvenskaGravar |
+| www.gravar.se | Gravregister (andra kommuner) | Nej | Komplement till SvenskaGravar, täcker andra pastorat. Pröva båda. Visar födelse-, döds- och gravsättningsdag, hemort, gravplats och ibland foto av stenen |
 | sv.geneanet.org | Register och andras träd | Delvis (premium låser fält) | Register: `https://sv.geneanet.org/fonds/individus/?go=1&nom=EFTERNAMN&prenom=FÖRNAMN&place__0__=ORT&size=50` |
 | gw.geneanet.org | Öppna GeneWeb-träd | Nej | `https://gw.geneanet.org/ANVÄNDARE?n=efternamn&p=förnamn&type=fiche` – föräldrar och syskon i klartext. Alltid `att verifiera` |
 | www.familysearch.org | Index och bildfilmer | Ja (gratis) | Sök "Sweden, Births and Baptisms"; ger ofta bara index |

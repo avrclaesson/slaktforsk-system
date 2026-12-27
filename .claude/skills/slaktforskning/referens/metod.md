@@ -55,6 +55,13 @@ inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräknin
   Vid bruk och gruvor behöll ofta bara de som stannade kvar namnet; syskon som blev bönder står med patronymikon.
 - Barn döpta efter far- och morföräldrar pekar ut kandidater. Dag och föräldrar i födelseregistret avgör.
 
+## Före kyrkböckerna: städer och bruk på 1600-talet
+- **Rådhusrättens dombok** kan ersätta saknade kyrkböcker. Den nämner svärfar, barn och arvingar vid gårdsköp, arvsräkningar och när någon vinner
+  eller lämnar burskap (borgarrätten). "Salig" före ett namn betyder att personen är död och ger en övre gräns för dödsdagen.
+- Boken har ofta ett **alfabetiskt register** på dopnamn först. Slå upp personen, svärsonen och sönerna, och räkna om sidan till bildnummer.
+- **DNA-uppgifter i släktartiklar:** ta reda på vilka grenar som testats. Y-DNA visar gemensam manslinje, inte vem som var far till vem.
+- Uppskattade födelseår för tiden före källorna förs in som `ca` och `osäker`, med förklaring. Lägg inte in anor som forskningen avfärdat.
+
 ## Orter och församlingar
 - **Sjukhusfödslar** skrevs i moderns **hemförsamling**, inte där lasarettet låg.
 - **Församlingar byter namn och gränser.** Degerfors (AC) heter Vindeln sedan 1970; Borg blev
