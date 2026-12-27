@@ -258,9 +258,12 @@
   // ---------------------------------------------------------------- filmen
   /* K.film är en lista scener: färgförklaring, agenda, kapitel, händelser, slutkort och final (se filmscener i bygg.py). Filmen går från scen
      till scen. Mellan två händelser i samma kapitel rullar åren; mellan kapitlen hoppar den. */
-  const AR_PER_S = 14, MAX_RULL = 3;
+  const AR_PER_S = 14;
+  // händelser med "kort: true" bildar den korta versionen
+  let kortfilm = K.kapitel.length > 0 && K.film.some(f => f.kort);
   let pos = -1; // senast visade scen
-  const synlig = f => f.typ === "handelse" ? !f.personer.length || f.personer.some(p => !av.has(PE[p].gren)) : f.kap === null || !av.has(f.gren);
+  const med = f => !kortfilm || (f.typ === "handelse" ? f.kort : f.typ !== "farger"); // agendan visar också färgerna
+  const synlig = f => !med(f) ? false : f.typ === "handelse" ? !f.personer.length || f.personer.some(p => !av.has(PE[p].gren)) : f.kap === null || !av.has(f.gren);
   const punkt = g => `<i class="gren ${esc(g)}"></i>`;
   const lank = p => `<a href="${esc(p.sida)}">${punkt(p.gren)}${p.namn_html}</a>`;
   const slakt = p => p.gen == null ? "" : p.gen < 5 ? p.rel : `${p.gen} generationer bakåt`;
@@ -274,17 +277,19 @@
   }).join("")}</ol>`;
   const tradrader = r => `<div class="k-mote">${r.map(rad => `<div>${rad.map(p => `<span class="${esc(p.gren)}">${lank({ ...p, namn_html: esc(p.kort) })}</span>`).join("")}</div>`).join("")}</div>`;
 
-  function visaText(f) {
-    scen = f;
-    const k = f && f.kap !== null ? K.kapitel[f.kap] : null;
+  function scenHtml(f) {
+    const k = f.kap !== null ? K.kapitel[f.kap] : null;
     const rubrik = k ? `Kapitel ${f.kap + 1} av ${K.kapitel.length}` : "";
-    $("k-text").hidden = !f;
-    if (f) $("k-text").innerHTML = (k ? `<p class="k-kaprad">${punkt(k.gren)}${esc(rubrik)} · ${esc(f.typ === "kapitel" ? k.sida : k.titel)}</p>` : "")
+    return (k ? `<p class="k-kaprad">${punkt(k.gren)}${esc(rubrik)} · ${esc(f.typ === "kapitel" ? k.sida : k.titel)}</p>` : "")
       + (f.typ === "handelse" ? `<p class="k-tar">${esc(f.datum)}</p>` : "") + `<h3>${esc(f.titel)}</h3>${f.text ? `<p>${esc(f.text)}</p>` : ""}`
       + (f.typ === "farger" ? farger() : "") + (f.typ === "agenda" ? kapitelrader() : "") + (f.led ? ledrad(f.led) : "") + (f.trad ? tradrader(f.trad) : "")
       + (f.typ === "handelse" ? `<p class="k-tfot">${f.konf !== "bekräftad" ? `<span class="mark ${f.konf === "osäker" ? "osaker" : "att-verifiera"}">${esc(f.konf)}</span>` : ""}
       ${f.personer.map(p => `<span>${lank(PE[p])} <small>${esc(slakt(PE[p]))}</small></span>`).join("")}</p>` : "");
-    if (f) $("k-text").scrollTop = 0;
+  }
+  function visaText(f) {
+    scen = f;
+    $("k-text").hidden = !f;
+    if (f) { $("k-text").innerHTML = scenHtml(f); $("k-text").scrollTop = 0; }
     $("k-kapitel").querySelectorAll("button").forEach((b, i) => {
       if (kap === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
@@ -320,7 +325,25 @@
   const nasta = (i, steg = 1) => { for (i += steg; K.film[i]; i += steg) if (synlig(K.film[i])) return i; return -1; };
 
   let exakt = 0, sist = 0, stopp = 0, fart = 1, ram = 0, takt = AR_PER_S;
-  const lastid = () => Math.min(13000, 3200 + $("k-text").textContent.replace(/\s+/g, " ").length * 38); // lagom tid att läsa
+  const matt = document.createElement("div");
+  function lastid(f) { // lagom tid att läsa, i millisekunder
+    if (kortfilm && f.typ === "slut") return 4500 + f.text.length * 38; // släktlinjen räcker det att se
+    matt.innerHTML = scenHtml(f);
+    return Math.min(13000, 3200 + matt.textContent.replace(/\s+/g, " ").length * 38);
+  }
+  const rulltid = ar => Math.min(kortfilm ? 1.2 : 3, ar / AR_PER_S);
+  function filmlangd(kort) { // minuter
+    const nu = kortfilm;
+    kortfilm = kort;
+    let ms = 0, fore = null;
+    for (const f of K.film.filter(synlig)) {
+      if (f.typ === "handelse" && fore?.kap === f.kap && f.ar > fore.ar) ms += rulltid(f.ar - fore.ar) * 1000;
+      ms += lastid(f);
+      fore = f;
+    }
+    kortfilm = nu;
+    return Math.round(ms / 60000);
+  }
   function bild(nu) {
     if (!spelar) return;
     ram = requestAnimationFrame(bild);
@@ -331,12 +354,12 @@
     if (!f) { klar(); return; }
     const rulla = f.typ === "handelse" && lage === "tid" && f.kap === kap && f.ar > ar;
     if (rulla) {
-      if (scen) { visaText(null); exakt = ar; takt = Math.max(AR_PER_S, (f.ar - ar) / MAX_RULL); }
+      if (scen) { visaText(null); exakt = ar; takt = (f.ar - ar) / rulltid(f.ar - ar); }
       exakt += dt / 1000 * takt;
       if (exakt < f.ar) { if (Math.floor(exakt) !== ar) sattAr(Math.floor(exakt)); return; }
     }
     tillScen(i);
-    stopp = lastid();
+    stopp = lastid(f);
   }
   function spela() {
     if (!$("info").hidden) stang();
@@ -384,6 +407,15 @@
   }
   $("k-bak").onclick = () => hoppa(-1);
   $("k-fram").onclick = () => hoppa(1);
+  if (kortfilm) {
+    $("k-version").hidden = false;
+    $("k-version").querySelectorAll("label").forEach(l => {
+      const i = l.querySelector("input"), kort = i.value === "kort";
+      i.checked = kort;
+      l.querySelector("span").textContent = `${kort ? "Kort" : "Hela"}, ${filmlangd(kort)} min`;
+      i.addEventListener("change", () => { kortfilm = kort; });
+    });
+  }
   function valjScen(e) {
     const b = e.target.closest("button[data-i]");
     if (!b) return;

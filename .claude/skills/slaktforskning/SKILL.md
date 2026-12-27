@@ -85,7 +85,7 @@ om något är sägen eller osäkert. Händelser med levande personer visas inte 
 ### `data/film.yaml` (filmens kapitel, valfri)
 Gör filmen till en berättelse: färgförklaring, agenda, ett kapitel per släktlinje, slutkort som visar linjen till probanden och sist hur grenarna möts.
 Varje kapitel har `id`, `titel`, `gren`, `text` (inledning), `slut` (hur det hänger ihop med nästa) och `personer` (linjen, äldst först).
-Varje händelse pekar då på sitt kapitel med `kapitel: <id>`. Börja med linjen som går längst bak. Inga namn på levande i texterna.
+Varje händelse pekar då på sitt kapitel med `kapitel: <id>`. Händelser med `kort: true` bildar en kort version (sikta på 5 minuter, minst en per kapitel). Börja med linjen som går längst bak. Inga namn på levande i texterna.
 
 ### `data/kallor.yaml`
 `id`, `titel`, `typ`, valfritt `url`, `referens` (exakt arkivreferens), `anm` och `kort` (kort namn i trädets källfilter). Typer:

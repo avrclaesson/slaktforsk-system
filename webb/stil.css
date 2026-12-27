@@ -223,6 +223,8 @@ ol.vagar { padding-inline-start: 1.3rem; } ol.vagar li { margin-block: .4rem; }
 .k-lista { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; list-style: none; }
 .k-lista button { font: inherit; min-block-size: 40px; padding: .2rem .8rem; border-radius: 8px; border: 1px solid var(--linje); background: var(--yta); color: var(--text); cursor: pointer; }
 .k-lista span { color: var(--dov); font-variant-numeric: tabular-nums; margin-inline-start: .3rem; }
+.k-version { border: 0; margin: .6rem 0 0; padding: 0; } .k-version[hidden] { display: none; }
+.k-version legend { padding: 0; font-size: .85rem; font-weight: 600; color: var(--dov); margin-block-end: .25rem; }
 .k-film { display: flex; align-items: center; gap: .5rem; margin-block: .6rem; }
 .k-film button { font: inherit; font-weight: 700; min-inline-size: 44px; min-block-size: 44px; padding: 0 .7rem; border-radius: 10px; border: 1px solid var(--linje); background: var(--yta); color: var(--text); cursor: pointer; }
 .k-film #k-spela { background: var(--text); color: var(--bg); min-inline-size: 8rem; }

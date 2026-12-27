@@ -4,6 +4,7 @@
 # - datum: '1850'
 #   titel: Flytten till Exempelby
 #   kapitel: exempel   # bara om data/film.yaml har kapitel
+#   kort: true         # tas med i den korta versionen av filmen
 #   text: En eller två meningar som går att läsa på några sekunder.
 #   platser: [exempelby]
 #   personer: [proband]

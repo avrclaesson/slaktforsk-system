@@ -511,6 +511,8 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
             fel.append(f"{var} har ogiltigt datum '{h.get('datum')}'")
         if h.get("konfidens") not in KONFIDENS:
             fel.append(f"{var} har okänd konfidens '{h.get('konfidens')}'")
+        if h.get("kort") not in (None, True, False):
+            fel.append(f"{var}: kort ska vara true eller false")
         if not h.get("kalla"):
             fel.append(f"{var} saknar källa")
         for namn, kanda in (("kalla", s.kallor), ("personer", P), ("platser", plats_id)):

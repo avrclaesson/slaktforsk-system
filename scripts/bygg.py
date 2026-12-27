@@ -315,7 +315,7 @@ class Bygg:
         handelser = [{"typ": "handelse", "kap": h.get("kapitel"), "ar": artal(h["datum"]), "datum": visa_datum(h["datum"]),
                       "titel": h["titel"], "text": h["text"].strip(), "platser": h.get("platser") or [],
                       "personer": [x for x in h.get("personer") or [] if x in pa_kartan],
-                      "gren": next((self.P[x]["_gren"] for x in h.get("personer") or []), "stam"), "konf": h["konfidens"]}
+                      "gren": next((self.P[x]["_gren"] for x in h.get("personer") or []), "stam"), "konf": h["konfidens"], "kort": bool(h.get("kort"))}
                      for h in sorted(self.s.handelser, key=lambda h: (artal(h["datum"]), str(h["datum"])))
                      if not self.dold & set(h.get("personer") or [])]
         F = self.s.film
@@ -423,6 +423,10 @@ class Bygg:
     <div id="info-innehall"></div>
   </aside>
 </div>
+<fieldset class="k-lage k-version" id="k-version" hidden><legend>Film</legend>
+  <label><input type="radio" name="version" value="kort" checked><span>Kort</span></label>
+  <label><input type="radio" name="version" value="hel"><span>Hela</span></label>
+</fieldset>
 <div class="k-film">
   <button type="button" id="k-spela">Spela filmen</button>
   <button type="button" id="k-fart" aria-label="Hastighet: normal">1×</button>
