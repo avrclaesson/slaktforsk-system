@@ -46,6 +46,15 @@ inte bara namnet. SvB 1950 och 1960 bygger på mantalslängder, inte folkräknin
   bygger på muntlig tradition; skriv det i anteckningen. Legendfigurer läggs inte in som personer. En lång linje är inte säkrare än sin svagaste länk:
   peka ut den när linjen redovisas.
 
+## När födelseposten inte tycks stämma
+- **Följ flyttanteckningarna baklänges.** I församlingsböcker och husförhörslängder står "från s. X" vid varje flytt inom socknen. En piga går att
+  följa sida för sida tillbaka till föräldrahemmet, där hon står som dotter.
+- **Avfärda inte en post bara för faderns förnamn.** Står fadern som "afl." (avliden) kan prästen ha skrivit fel. Kontrollera änkans rad, där
+  anmärkningen "E. ef. ..." (enka efter) ger mannens namn och kolumnen för änkestånd ger hans dödsdag.
+- **Släktens minne av ett efternamn är sökbart.** Sök det i avskrivna domböcker och arbetarlistor för orten, och pröva om det finns en släktförening.
+  Vid bruk och gruvor behöll ofta bara de som stannade kvar namnet; syskon som blev bönder står med patronymikon.
+- Barn döpta efter far- och morföräldrar pekar ut kandidater. Dag och föräldrar i födelseregistret avgör.
+
 ## Orter och församlingar
 - **Sjukhusfödslar** skrevs i moderns **hemförsamling**, inte där lasarettet låg.
 - **Församlingar byter namn och gränser.** Degerfors (AC) heter Vindeln sedan 1970; Borg blev

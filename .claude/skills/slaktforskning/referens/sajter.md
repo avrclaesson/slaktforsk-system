@@ -42,6 +42,9 @@ Fungerar utan robotkontroll när `lbiiif.riksarkivet.se` är tillåten värd i m
 - Födelsebokens kolumn "sida i församlingsboken" leder till hushållet, med vigseldatum, inflyttning och barn som dog små.
 - Kontrollera en förälders födelsedag i flera syskons poster. Prästen skrev ofta av fel.
 - Stämmer förnamn och datum i dopboken men inte patronymikonet är det troligen en annan person.
+- Kontrollera att bilden är hel: servern kan svara 200 med en avhuggen fil. Öppna den med Pillow `load()` och hämta om vid fel.
+- Sidnumret och bildnumret följs åt med fast avstånd inom en volym. Läs en sida, räkna ut skillnaden och hoppa direkt till rätt bild.
+- Församlingsböcker från omkring 1900 är ibland öppna även när äldre husförhörslängder i samma socken är spärrade. Pröva båda.
 
 ## Riksarkivets MCP (`mcp__riksarkivet__*`)
 Riksarkivets egen öppna server ([ra-mcp](https://github.com/AI-Riksarkivet/ra-mcp)). Ingen inloggning och ingen robotkontroll. Testad 2026-12-26.
