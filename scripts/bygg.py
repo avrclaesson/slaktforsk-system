@@ -88,7 +88,7 @@ def markdown(text: str, sankning: int = 1) -> str:
 
 
 # ---------------------------------------------------------------- sidmall
-MENY = [("index.html", "Träd"), ("karta.html", "Karta"), ("artiklar/index.html", "Artiklar"), ("personer/index.html", "Personer"), ("fragor.html", "Frågor"),
+MENY = [("index.html", "Träd"), ("karta.html", "Karta"), ("artiklar/index.html", "Artiklar"), ("personer/index.html", "Personer"), ("namn.html", "Namn"), ("fragor.html", "Frågor"),
         ("grenar.html", "Grenar"), ("bilder.html", "Bilder"), ("kallor.html", "Källor"), ("logg.html", "Logg"),
         ("omraknare.html", "Omräknare")]
 
@@ -689,6 +689,72 @@ Exportera som <a href="slaktforskning.ged" download>GEDCOM</a> för Gramps, MyHe
 <tbody>{''.join(rader)}</tbody></table></div>""")
         return sida("Personer", "\n".join(delar), "personer/index.html", 1, self.publik)
 
+    def namndelar(self):
+        """{'slakt' | 'son' | 'for': {namn: {person-id}}} ur synliga personers namn. Son- och dotternamn hålls
+        isär från släktnamnen. Ett släktnamn känns igen på att det står sist i någons namn eller är ett flicknamn."""
+        son = re.compile(r"\w(sson|son|dotter|poika|tytär)$|^(Andreae|Canuti|Edvardi|Erici|Johannis|Laurentii|Magni|Nicolai|Olai|Petri|Simonis)$")
+        ord_ = {}
+        for pid, p in self.P.items():
+            if pid not in self.dold:
+                n = re.sub(r"\(.*?\)|\be\. ", " ", p["namn"])
+                ord_[pid] = [o for o in n.split() if o != "Okänd"] if not n.startswith("Okänd") else [None] + n.split()[1:]
+        forsta = {o[0] for o in ord_.values() if o}
+        delar = lambda o: o.split("-")
+        slakt = {d for o in ord_.values() if len(o) > 1 and o[-1] not in forsta for d in delar(o[-1])}
+        slakt |= {self.P[pid]["fodd_namn"] for pid in ord_ if self.P[pid].get("fodd_namn")}
+        ut = {"slakt": {}, "son": {}, "for": {}}
+        for pid, o in ord_.items():
+            ut["for"].setdefault(o[0], set()).add(pid) if o and o[0] else None
+            efter = [self.P[pid]["fodd_namn"]] if self.P[pid].get("fodd_namn") else []
+            for x in o[1:]:
+                if son.search(x) or all(d in slakt for d in delar(x)):
+                    efter += delar(x)
+                else:
+                    ut["for"].setdefault(x, set()).add(pid)
+            for d in efter:
+                ut["son" if son.search(d) else "slakt"].setdefault(d, set()).add(pid)
+        return ut
+
+    def grenar_for(self, p):
+        """Alla grenar en person hör till. En ana på flera vägar kan höra till mer än en."""
+        g = {self.P[v[2]]["_gren"] for v in p["_vagar"] if len(v) > 2}
+        return g or {p["_gren"]}
+
+    def namnsida(self):
+        ordning = ("stam",) + GRENAR + ("övrigt",)
+        kort = {"stam": "Proband och föräldrar", "övrigt": "Övriga"}
+        alfabet = lambda n: [ord(c) + (1000 if c in "åäö" else 0) + {"å": 0, "ä": 20, "ö": 40}.get(c, 0) for c in n.lower()]
+        delar, anvanda, rubriker = [], set(), []
+        for typ, rubrik, text in (
+                ("slakt", "Släktnamn", "Namn som ärvts eller tagits, också flicknamn. Dubbelnamn är uppdelade."),
+                ("son", "Son- och dotternamn", "Namn efter faderns förnamn. De äldre ärvdes inte, så samma namn betyder inte att personerna är släkt."),
+                ("for", "Förnamn", "Alla förnamn, även andra- och tredjenamn. Olika stavningar står var för sig.")):
+            namn = self.namndelar()[typ]
+            rader = []
+            for n in sorted(namn, key=alfabet):
+                ps = sorted((self.P[x] for x in namn[n]), key=self.sortering)
+                gr = [g for g in ordning if any(g in self.grenar_for(p) for p in ps)]
+                anvanda |= set(gr)
+                lankar = ", ".join(f'<a href="personer/{p["id"]}.html">{self.s.visningsnamn_html(p)}</a>' for p in ps)
+                if len(ps) > 2:
+                    lankar = f"<details><summary>{len(ps)} personer</summary>{lankar}</details>"
+                chip = "".join(f'<span class="namngren"><span class="gren {g}"></span>{E(kort.get(g, g.capitalize()))}</span>' for g in gr)
+                rader.append(f"""<tr class="{' '.join('g-' + g for g in gr)}"><th scope="row">{E(n)}</th>
+<td data-rubrik="Grenar">{chip}</td><td data-rubrik="Personer">{lankar}</td></tr>""")
+            rubriker.append(f'<a href="#{typ}">{rubrik}</a> ({len(rader)})')
+            delar.append(f"""<h2 id="{typ}">{rubrik}</h2><p class="dov">{text}</p>
+<div class="tabell" tabindex="0" role="region" aria-labelledby="{typ}"><table>
+<thead><tr><th scope="col">Namn</th><th scope="col">Grenar</th><th scope="col">Personer</th></tr></thead>
+<tbody>{''.join(rader)}</tbody></table></div>""")
+        val = '<label><input type="radio" name="namngren" value="alla" checked><span>Alla</span></label>' + "".join(
+            f'<label><input type="radio" name="namngren" value="{g}"><span><span class="gren {g}"></span>{E(GREN_NAMN[g] if g in GRENAR else kort[g])}</span></label>'
+            for g in ordning if g in anvanda)
+        return sida("Namn", f"""<div class="namnsida"><h1>Namn</h1>
+<p class="ingress">Alla unika namn i trädet och vilka grenar de finns i.</p>
+<p>{' · '.join(rubriker)}</p>
+<fieldset class="namnval"><legend>Visa namn i</legend>{val}</fieldset>
+{''.join(delar)}</div>""", "namn.html", 0, self.publik)
+
     def stammark(self, p):
         t = self.s.stamtext(p)
         v = self.s.vagar(p)
@@ -1014,6 +1080,7 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
         for pid in self.P:
             if pid not in self.dold:
                 w(f"personer/{pid}.html", self.personsida(pid))
+        w("namn.html", self.namnsida())
         w("kallor.html", self.kallsida())
         if self.s.artiklar:
             (UT / "artiklar").mkdir()

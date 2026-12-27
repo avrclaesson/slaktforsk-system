@@ -341,3 +341,21 @@ tr:target { outline: 3px solid var(--lank); outline-offset: -3px; }
 @media (min-width: 48rem) {
   .anor > ul > li > ul { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: .5rem 0 0; padding: 0; border: 0; }
 }
+
+/* namnsidan */
+.namngren { display: inline-block; margin-inline-end: .9rem; white-space: nowrap; }
+.namnsida th[scope=row] { inline-size: 14rem; }
+.namnsida summary { cursor: pointer; color: var(--lank); }
+.namnval { border: 0; padding: 0; margin-block: 1rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+.namnval legend { font-weight: 600; margin-block-end: .4rem; }
+.namnval label { position: relative; cursor: pointer; }
+.namnval input { position: absolute; inset: 0; opacity: 0; margin: 0; inline-size: 100%; block-size: 100%; cursor: pointer; }
+.namnval label > span { display: flex; align-items: center; min-block-size: 40px; padding: .3rem .8rem; border: 1px solid var(--linje); border-radius: 999px; background: var(--yta); font-weight: 600; font-size: .92rem; }
+.namnval input:checked + span { border-color: var(--lank); box-shadow: inset 0 0 0 1px var(--lank); }
+.namnval input:focus-visible + span { outline: 3px solid var(--lank); outline-offset: 2px; }
+.namnsida:has(input[value="stam"]:checked) tbody tr:not(.g-stam), 
+.namnsida:has(input[value="farfar"]:checked) tbody tr:not(.g-farfar), 
+.namnsida:has(input[value="farmor"]:checked) tbody tr:not(.g-farmor), 
+.namnsida:has(input[value="morfar"]:checked) tbody tr:not(.g-morfar), 
+.namnsida:has(input[value="mormor"]:checked) tbody tr:not(.g-mormor), 
+.namnsida:has(input[value="övrigt"]:checked) tbody tr:not(.g-övrigt) { display: none; }
