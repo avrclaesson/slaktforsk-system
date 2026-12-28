@@ -43,7 +43,10 @@ def slug(s: str) -> str:
 
 # ---------------------------------------------------------------- mini-markdown
 def markdown(text: str, sankning: int = 1) -> str:
-    """Rubriker, listor, stycken, **fet**, *kursiv*, `kod` och [länkar](url). `sankning`: hur många nivåer rubrikerna sänks."""
+    """Rubriker, listor, stycken, tabeller, **fet**, *kursiv*, `kod` och [länkar](url). `sankning`: hur många nivåer rubrikerna sänks.
+
+    En tabell skrivs med | mellan cellerna och en rad |---|---| efter rubrikraden. En cell som börjar med = och ett tal får en
+    stapel, i skala mot det största talet i tabellen: `=1400 kr`."""
     def inline(s):
         s = E(s, quote=False)
         s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
@@ -51,7 +54,33 @@ def markdown(text: str, sankning: int = 1) -> str:
         s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", s)
         return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
 
-    ut, lista, stycke = [], None, []
+    ut, lista, stycke, tabell = [], None, [], []
+
+    def tom_tabell():
+        if not tabell:
+            return
+        rader = [[c.strip() for c in re.split(r"\|(?![^\[]*\]\])", r.strip().strip("|"))] for r in tabell]
+        tabell.clear()
+        huvud, rader = rader[0], [r for r in rader[1:] if not all(re.fullmatch(r":?-+:?", c) for c in r)]
+
+        def varde(c):
+            m = re.match(r"=(\d[\d ]*)", c)
+            return int(m.group(1).replace(" ", "")) if m else None
+
+        storst = max((v for r in rader for c in r if (v := varde(c)) is not None), default=0) or 1
+
+        def cell(c, rubrik, forst):
+            v = varde(c)
+            if forst:
+                return f'<th scope="row">{inline(c)}</th>'
+            if v is None:
+                return f'<td data-rubrik="{E(rubrik)}">{inline(c)}</td>'
+            stapel = f'<span class="stapel" style="--andel:{v / storst:.3f}"></span>' if v else ""
+            return f'<td class="tal-kol" data-rubrik="{E(rubrik)}">{inline(c[1:])}{stapel}</td>'
+
+        ut.append('<div class="tabell"><table><thead><tr>' + "".join(f'<th scope="col">{inline(c)}</th>' for c in huvud) + "</tr></thead><tbody>"
+                  + "".join("<tr>" + "".join(cell(c, h, i == 0) for i, (c, h) in enumerate(zip(r, huvud))) + "</tr>" for r in rader)
+                  + "</tbody></table></div>")
 
     def tom_stycke():
         if stycke:
@@ -65,6 +94,10 @@ def markdown(text: str, sankning: int = 1) -> str:
             lista = None
 
     for rad in text.splitlines():
+        if rad.startswith("|"):
+            tom_stycke(); stang_lista(); tabell.append(rad)
+            continue
+        tom_tabell()
         m_h = re.match(r"^(#{1,4})\s+(.*)", rad)
         m_l = re.match(r"^\s*([-*]|\d+\.)\s+(.*)", rad)
         if m_h:
@@ -83,7 +116,7 @@ def markdown(text: str, sankning: int = 1) -> str:
             ut[-1] = ut[-1][:-5] + " " + inline(rad.strip()) + "</li>"
         else:
             stang_lista(); stycke.append(rad.strip())
-    tom_stycke(); stang_lista()
+    tom_stycke(); stang_lista(); tom_tabell()
     return "\n".join(ut)
 
 

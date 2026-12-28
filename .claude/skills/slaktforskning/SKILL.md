@@ -109,6 +109,7 @@ En berättelse om en släkt eller ett ämne, på sidan Artiklar. Överst ett YAM
 - `[^vimmerby-c-1909]` direkt efter ett påstående ger en liten siffra och en rad i källistan längst ner. Minst en krävs.
 - `{{led:karl}}` på en egen rad visar linjen från personen fram till det yngsta ledet som inte lever, med konfidens per led.
 - `{{anor:karl}}` på en egen rad visar en liten antavla: föräldrar, far- och morföräldrar och deras föräldrar, med senaste yrket.
+- En tabell skrivs med `|` mellan cellerna och raden `|---|---|` under rubrikerna. En cell som `=1400 kr` får en stapel, i skala mot tabellens största tal.
 Skriv ut vad som är osäkert i löptexten och ge aldrig en artikel högre säkerhet än personfilen har. Ny uppgift? För in den i personfilen först.
 
 ### `data/kallor.yaml`
