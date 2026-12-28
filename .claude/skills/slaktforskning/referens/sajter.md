@@ -38,7 +38,8 @@ Fungerar utan robotkontroll när `lbiiif.riksarkivet.se` är tillåten värd i m
 - Volymens id finns i länken `sok.riksarkivet.se/bildvisning/<id>` i MCP-svaren (`browse_document` på referenskoden).
 - Hämta **en bild i taget** med paus och omförsök. Parallella anrop ger 500 och 503.
 - Hitta rätt uppslag: ta två bilder, läs år och sidnummer och räkna fram resten. Bildnummer och sidnummer glider isär inom volymen.
-- 401 och 403 betyder att volymen är spärrad (yngre församlingsböcker och en del C-id). Lämna den åt användaren.
+- 401 och 403 betyder att volymen är spärrad (yngre församlings- och födelseböcker, ofta id som börjar på 8000, och en del C-id). Lämna den åt användaren.
+- Folkräkningarnas avskrift på webben visar i hushållslistan bara födelseår. Dagen står i originalet (knappen Bild) eller i födelseboken.
 - Födelsebokens kolumn "sida i församlingsboken" leder till hushållet, med vigseldatum, inflyttning och barn som dog små.
 - Kontrollera en förälders födelsedag i flera syskons poster. Prästen skrev ofta av fel.
 - Stämmer förnamn och datum i dopboken men inte patronymikonet är det troligen en annan person.

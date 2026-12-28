@@ -150,6 +150,19 @@ När stommen är klar: sök det som gör personen levande.
    finns i Krigsmanshusets gratialistrullor, banan i generalmönsterrullorna (Krigsarkivet).
 7. Skriv anekdoter i `anteckning` med källa. Skilj på vad källan säger och vad den säger att andra "lär" ha sagt.
 
+## Familjens klipp och foton
+Tidningsklipp hemma hos släkten ger det registren saknar: sjukdom, vänner, smeknamn, föreningar och repliker.
+- Ta emot ett klipp i taget. Skriv av det, beskär bilden, spara den i `bilder/` och för en numrerad lista i `research/klipp.md`.
+- Personer utan känd koppling stannar i klippsamlingen. Att klippet är sparat visar att familjen brydde sig, inte att de var släkt.
+- Titta i bildens hörn och under klippet. Delar av samma artikel ligger ofta var för sig: jämför sista ordet i en del med första ordet i nästa.
+- Datera odaterade klipp: veckodag mot datum, "fyller 50 år" mot födelseåret, kommande möten, vem som var ordförande och vad som ännu inte hänt.
+- Dödsannonsen räknar ofta upp barnen i åldersordning. Jämför med hushållet i folkräkningen: smeknamn paras ihop, och den som saknas blir en ny fråga.
+- Har någon bytt efternamn: sök föräldern i folkräkningen, inte det nya namnet. Kusiner kan ha samma förnamn och födelseår, så kontrollera hushållet.
+- Ett gårdsnamn i en dödsruna kan binda ihop två grenar. Jämför äldre och yngre namn på gården.
+- Folkräkningens födelseort kan skilja mellan åren. Notera båda och tro mest på den utförligare.
+- Peka inte ut någon på ett foto efter ansiktet. Gå på baksidan, kläder, ateljé, löpnummer och vad släkten säger.
+- Namn på levande i klippen förs inte in i trädet. Adresser skrivs inte av, och syns de i bilden ska den inte med på en publik sajt.
+
 ## Yrken och gissningar
 Ange yrke först när titelkolumnen i en post visar det. Annars "troligen" och `att verifiera`.
 
