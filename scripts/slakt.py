@@ -338,6 +338,17 @@ class Slakt:
     def fragor_for(self, pid):
         return [f for f in self.fragor if pid in (f.get("personer") or []) and f.get("status") != "löst"]
 
+    def fragans_grenar(self, q) -> list[str]:
+        """Grenarna en fråga hör till, räknat från dess personer. Tom lista: frågan gäller hela trädet."""
+        g = {self.personer[x]["_gren"] for x in q.get("personer") or [] if x in self.personer}
+        return [x for x in GRENAR if x in g]
+
+    def fragor_i_gren(self, gren) -> list[dict]:
+        """Öppna och pågående frågor i en gren (None: hela trädet), viktigast först."""
+        fr = [q for q in self.fragor if q.get("status") in ("öppen", "pågår")
+              and (gren in self.fragans_grenar(q) if gren else not self.fragans_grenar(q))]
+        return sorted(fr, key=lambda q: q.get("prioritet") or 9)
+
     def konfidens(self, p) -> str:
         """Sämsta konfidens bland personens kärnuppgifter (för färgmarkering i trädet)."""
         if p.get("platshallare"):

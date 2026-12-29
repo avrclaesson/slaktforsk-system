@@ -940,7 +940,7 @@ släktens minne är ledtrådar tills de stämts mot kyrkböcker.</p>
 
     # -------------------------------------------------------- GEDCOM
     def grensida(self):
-        """Nuläge och logg per gren, från grenar/<mapp>/LAGE.md och logg.md."""
+        """Nuläge och logg per gren, från grenar/<mapp>/LAGE.md och logg.md, och de öppna frågorna ur fragor.yaml."""
         def las(fil):
             if not fil.exists():
                 return ""
@@ -954,10 +954,14 @@ släktens minne är ledtrådar tills de stämts mot kyrkböcker.</p>
             mapp = ROT / "grenar" / GREN_MAPP[g]
             delar.append(f'<li><a href="#{g}"><span class="gren {g}"></span>{E(GREN_NAMN[g])}</a></li>')
             logg = las(mapp / "logg.md")
+            fragor = "".join(
+                f'<li><a href="fragor.html#{E(q["id"])}">{E(q["fraga"])}</a> '
+                f'<span class="dov">Prioritet {q.get("prioritet", "?")}</span></li>' for q in self.s.fragor_i_gren(g))
             innehall.append(
                 f'<section id="{g}" class="gren-del"><h2><span class="gren {g}"></span>{E(GREN_NAMN[g])}</h2>'
                 f'<p class="liten">Mapp: <code>grenar/{GREN_MAPP[g]}/</code></p>'
                 f'{markdown(las(mapp / "LAGE.md"))}'
+                + (f'<h3>Öppna frågor</h3><ul>{fragor}</ul>' if fragor else "")
                 + (f'<details><summary>Grenens logg</summary>{markdown(logg)}</details>' if logg else "")
                 + "</section>")
         inner = (f'<p>Varje gren har en egen mapp med kontext, nuläge och logg. '

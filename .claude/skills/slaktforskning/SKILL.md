@@ -125,6 +125,11 @@ post, t.ex. `vimmerby-c-1900-nr12`, och skriv källraden rakt av i `referens`
 `bakgrund`, `nasta_steg` (konkreta sökinstruktioner), `provat` (`{datum, var, kalla, resultat}`),
 `fraga_slakten: true` om svaret troligast finns hos levande släktingar.
 
+Det här är den enda platsen för öppna frågor och nästa steg. `python3 system/scripts/gren.py [gren]` skriver ut dem per gren.
+En löst fråga har inga `nasta_steg`: ta bort de gjorda, och flytta det som är värt att göra ändå (t.ex. en primärkälla till
+något som redan är säkert) till en annan öppen fråga, gärna en samlingsfråga per gren som `kompletteringar-morfar` med prioritet 3.
+Det som inte ska göras nu får `status: vilande`, inte en lägre prioritet än 3.
+
 ## Konfidens – regler
 - `bekräftad`: läst i primärkälla eller register, och identiteten säkrad (namn + datum + ort stämmer).
   Valideringen kräver minst en källa av typ primär/register (eller personlig för närmaste familjen).
@@ -154,15 +159,15 @@ Se `referens/metod.md` → "Vad varje källa ger".
 2. **För in** i personfilen. Ny person: ny fil, och peka om barnets `foraldrar` om en platshållare
    ersätts (ta bort platshållarfilen). Syskon från "samma hushåll" läggs in som egna personer.
 3. **Källa:** ny post i `kallor.yaml` med exakt referens. Spara gärna en skärmdump av posten i
-   `grenar/<gren>/bilagor/<person-id>-<kort-beskrivning>.png`.
+   `grenar/<gren>/bilagor/<person-id>-<kort-beskrivning>.png` och skriv filnamnet i källans `anm`.
 4. **Frågor:** uppdatera `fragor.yaml`: bocka av steg, lägg till nya steg, för in döda spår i
-   `provat`, sätt `status: löst` när frågan är besvarad.
+   `provat`, sätt `status: löst` och töm `nasta_steg` när frågan är besvarad.
 5. **Logga** i grenens `grenar/<gren>/logg.md` under dagens datum: vad som söktes, var, vad som
    hittades, och vad som *inte* gav något. Skriv om grenens `LAGE.md` så att den visar nuläget, och
    lägg varaktiga lärdomar om källorna under "Lärdomar" i grenens `CLAUDE.md`. Ändringar som rör
    hela trädet loggas i `research/logg.md`.
 6. **Validera:** `python3 system/scripts/kontrollera.py` ska ge 0 fel. Läs varningarna: åldersvarningar
-   kan avslöja förväxlingar.
+   kan avslöja förväxlingar. Rader med `INAKTUELLT` pekar ut text som halkat efter `data/`; åtgärda dem i det du rört.
 7. **Bygg** `python3 system/scripts/bygg.py` och kontrollera personsidan.
 
 ## Integritet

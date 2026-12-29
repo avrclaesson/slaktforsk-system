@@ -18,5 +18,6 @@ jobs:
           python-version: "3.12"
       - run: pip install pyyaml
       - run: python3 scripts/kontrollera.py
+      - run: python3 scripts/gren.py && python3 scripts/gren.py farfar
       - run: python3 scripts/bygg.py
       - run: python3 scripts/bygg.py --publik

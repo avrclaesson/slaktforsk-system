@@ -35,6 +35,8 @@ På Windows kräver länkarna till skills och agenter att symboliska länkar är
 |---|---|
 | `scripts/slakt.py` | Datamodell: läser `data/`, räknar ut relation, gren och generation, validerar, integritetsregler |
 | `scripts/kontrollera.py` | Validering – körs efter varje ändring |
+| `scripts/inaktuellt.py` | Letar text som halkat efter `data/`: lösta frågor med steg kvar, gamla `LAGE.md`, okända id, lösa bilagor. Körs av `kontrollera.py` |
+| `scripts/gren.py` | Skriver ut en grens anor och öppna frågor ur `data/` |
 | `scripts/bygg.py` | Bygger sajten till `_site/` (fullständig eller `--publik` utan levande personer) |
 | `scripts/kpi.py`, `data/kpi.yaml` | Omräkning av gamla belopp med SCB:s KPI |
 | `webb/karta.js`, `webb/karta-geo.json` | Kartan: släktens platser, filter per gren och år. Platserna står i `data/platser.yaml` |
@@ -56,6 +58,12 @@ claude mcp add --transport http --scope project riksarkivet https://riksarkivet-
 
 Kopiera också raderna med `riksarkivet` från `system/mall/.claude/settings.json` till repots
 `.claude/settings.json`. I molnet ska `riksarkivet-ra-mcp.hf.space` finnas bland miljöns tillåtna värdar.
+
+## Rensa inaktuell text i ett befintligt repo
+
+Efter att submodulen uppdaterats visar `python3 system/scripts/kontrollera.py` rader som börjar med `INAKTUELLT`. De är
+varningar och stoppar varken bygget eller workflowen. Avsnitten "Öppet" och "Nästa konkreta steg" i `LAGE.md` ska bort:
+flytta först det som saknas i `data/fragor.yaml` dit.
 
 ## Utveckla systemet
 
