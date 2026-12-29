@@ -47,6 +47,30 @@ class Kontroll(unittest.TestCase):
         self.assertEqual(self.kor("kontrollera.py").returncode, 0)
         self.assertEqual(self.kor("kontrollera.py", "--strikt").returncode, 1)
 
+    def test_publik_namnger_inga_levande(self):
+        d = self.rot / "data"
+        (d / "projekt.yaml").write_text("titel: Släktforskning – Anna Provberg\nbeskrivning: Anor för Anna Provberg.\n", encoding="utf-8")
+        (d / "personer" / "proband.yaml").write_text("id: proband\nnamn: Anna Maria Provberg\nkon: F\nproband: true\nlevande: true\n"
+                                                     "foraldrar: {far: far, kalla: [egen-kannedom], konfidens: bekräftad}\n", encoding="utf-8")
+        far = "id: far\nnamn: Karl Provberg\nkon: M\nlevande: false\nanteckning: {}\n"
+        (d / "personer" / "far.yaml").write_text(far.format("Smed."), encoding="utf-8")
+        r = self.kor("bygg.py", "--publik")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        text = "".join(f.read_text(encoding="utf-8") for f in (self.rot / "_site").rglob("*") if f.suffix in (".html", ".json", ".ged"))
+        self.assertIn("Karl Provberg", text)
+        self.assertNotIn("Anna Provberg", text)
+        self.assertNotIn("FÖRNAMN", r.stdout)
+        (d / "personer" / "far.yaml").write_text(far.format("Annas far."), encoding="utf-8")
+        r = self.kor("bygg.py", "--publik")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("FÖRNAMN PÅ LEVANDE", r.stdout)
+        (d / "personer" / "far.yaml").write_text(far.format("Far till Anna Provberg."), encoding="utf-8")
+        r = self.kor("bygg.py", "--publik")
+        self.assertEqual(r.returncode, 1)
+        self.assertRegex(r.stderr, r"LEVANDE NAMNGES: proband i .*personer/far\.html")
+        self.assertFalse((self.rot / "_site").exists())
+        self.assertEqual(self.kor("bygg.py").returncode, 0)
+
     def test_vakt(self):
         self.assertEqual(self.vakt("git commit -m x").returncode, 0)
         self.fraga(4)

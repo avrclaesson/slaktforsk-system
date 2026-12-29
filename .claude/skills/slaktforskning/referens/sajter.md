@@ -50,6 +50,10 @@ Fungerar utan robotkontroll när `lbiiif.riksarkivet.se` är tillåten värd i m
 ## Riksarkivets MCP (`mcp__riksarkivet__*`)
 Riksarkivets egen öppna server ([ra-mcp](https://github.com/AI-Riksarkivet/ra-mcp)). Ingen inloggning och ingen robotkontroll. Testad 2026-12-26.
 
+**Är servern nere?** Den drivs som ett öppet försök och kan vara pausad ("The space is paused", 503; så var det 2026-12-29). Då saknas
+verktygen eller ger fel. Säg det till användaren, försök inte starta den, och sök i stället på `sok.riksarkivet.se` i webbläsaren och med
+WebSearch. En sökning som inte gick att göra är inget dött spår: skriv den inte i `provat`.
+
 | Verktyg | Vad | När |
 |---|---|---|
 | `dds_search_fodelse`, `_doda`, `_vigsel` | Namnregister över födda, döda och vigda, 1600-tal till 1914/1951/1929 | Bara län med täckning, se nedan |

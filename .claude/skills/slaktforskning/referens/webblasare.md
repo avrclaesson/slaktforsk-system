@@ -7,6 +7,13 @@ startas via `system/scripts/playwright-mcp.sh`:
 - **I molnet** körs en headless Chromium utan sparade inloggningar, och nätverket släpper bara
   igenom tillåtna värdar.
 
+## Alternativ: Claude in Chrome
+Har användaren tillägget Claude in Chrome anslutet (verktygen heter `mcp__claude-in-chrome__*`) går det att använda i stället,
+när användaren ber om det eller när en sajt kräver en inloggning som bara finns i användarens egen Chrome.
+- Det är användarens riktiga webbläsare med alla inloggningar. Arbeta i en ny flik, bara på arkivsajterna, och öppna aldrig
+  bank, vård, myndighetskonton eller e-post.
+- Reglerna om inloggning och CAPTCHA nedan gäller även här. Agenten `forskare` har inte verktygen; huvudsessionen söker själv.
+
 ## Arbetsloop
 1. `browser_navigate` till sökingången (URL-mönster i sajter.md).
 2. `browser_snapshot` för att läsa sidan som text (tillgänglighetsträd). Det är billigare och

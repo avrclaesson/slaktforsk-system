@@ -10,6 +10,9 @@ august-slaktforsk/          tuva-slaktforsk/          ditt-repo/
 └── system/  ───────────────┴── system/  ─────────────┴── system/   → slaktforsk-system
 ```
 
+**Ny på Claude och GitHub?** Läs guiden [Släktforska med Claude](https://avrclaesson.github.io/slaktforsk-system/)
+(källan är `docs/index.html`). Den visar hur man kommer igång utan att kunna programmera och hur systemet hänger ihop.
+
 ## Börja från början
 
 Du behöver git, Python 3.10+ med PyYAML, och för webbläsaragenten Node.js och Chrome.
@@ -48,6 +51,7 @@ På Windows kräver länkarna till skills och agenter att symboliska länkar är
 | `webb/`, `vendor/` | Sajtens CSS och JavaScript, d3 och family-chart (pinnade) |
 | `.claude/skills/` | `slaktforskning` (datamodell, källor, metod) och `/forska` (en forskningsrunda) |
 | `.claude/agents/` | `forskare` (söker i arkiv) och `granskare` (prövar fynd innan de förs in) |
+| `docs/index.html` | Guiden för nybörjare, visas med GitHub Pages. Ändras arbetssättet ska guiden följa med |
 | `mall/` | Startfiler för ett nytt forskningsrepo – fungerar också som testprojekt |
 
 ## Riksarkivets MCP i ett befintligt repo
@@ -69,6 +73,11 @@ flytta först det som saknas i `data/fragor.yaml` dit.
 
 Vakten slås på genom att kopiera `hooks` från `system/mall/.claude/settings.json` till repots `.claude/settings.json`, och
 `--strikt` i `.github/workflows/sajt.yml`. Läs sedan frågorna mot personfilerna och kör `granska.py --klar alla` en gång.
+
+## Licens och förväntningar
+
+MIT, se `LICENSE`. Biblioteken i `vendor/` har egna licenser, se `vendor/README.md`. Systemet är gjort för svenska källor, med extra
+stöd för Tornedalen, och är provat på Linux; Windows är inte provat. Det kommer utan support. Claude kan ha fel om släktskap: kontrollera källorna.
 
 ## Utveckla systemet
 

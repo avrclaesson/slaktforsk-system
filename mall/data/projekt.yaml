@@ -3,6 +3,10 @@ titel: Släktforskning – FÖRNAMN EFTERNAMN
 beskrivning: |
   Anor för FÖRNAMN EFTERNAMN. Uppdragsgivare: NAMN. Startat ÅÅÅÅ-MM-DD.
   Samtycke till publicering: ja / nej / bara utan levande personer.
+# Rubrik och text på den publika versionen. titel och beskrivning ovan används inte där så länge någon levande är dold.
+# Namnge inga levande här.
+# publik_titel: Släkten Berg från Vimmerby
+# publik_beskrivning: Fyra grenar bakåt från 1900-talets början.
 # Valfritt efternamn per gren, visas som "Farfars gren (Andersson)".
 grenar: {}
 #  farfar: Andersson

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Släktforska med Claude</title>
+<meta name="claude:search" content="En nybörjarguide på svenska till att släktforska med Claude och slaktforsk-system. Visar steg för steg hur man kommer igång, följer en fråga från fråga till släktträd, har färdiga meningar att kopiera och förklarar hur systemet fungerar. Falurött hus där tända fönster är hittade släktingar.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="En guide för dig som vill släktforska och aldrig har använt Claude eller GitHub.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Familjen+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#1b1312);--ink:light-dark(#231716,#f6ece6);--mut:light-dark(#665351,#c9b5ae);
+--red:light-dark(#8f2a20,#6f2018);--redink:light-dark(#8f2a20,#ff9c8a);--sky:light-dark(#d7ebf2,#16262f);
+--sun:#ffd34d;--line:light-dark(#dccfcb,#4a3633);--soft:light-dark(#f7efec,#271b19);--grass:light-dark(#5f8a3c,#31491f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Familjen Grotesk","Trebuchet MS",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,52px)}h2{font-size:clamp(30px,3.6vw,42px)}h3{font-size:22px;line-height:1.25}
+p{margin:12px 0 0;max-width:66ch}a{color:var(--redink)}ul,ol{margin:12px 0 0;padding-left:1.2em;max-width:66ch}li{margin-top:6px}
+svg{display:block;max-width:100%;height:auto}
+.band{padding:clamp(40px,6vw,84px) max(5vw,18px)}.in{max-width:1160px;margin:auto}
+.red{background:var(--red);color:#fff}.red a{color:var(--sun)}.soft{background:var(--soft)}
+.lead{font-size:20px}
+.hero{background:var(--sky);padding:clamp(28px,4vw,56px) max(5vw,18px) 0}
+.hero{overflow:hidden}.hero svg{overflow:visible}.hero .txt{position:relative;z-index:1}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;align-items:end}
+.hero .txt{padding-bottom:clamp(28px,4vw,64px);align-self:center}
+.btn{display:inline-block;margin:22px 10px 0 0;padding:13px 22px;border-radius:6px;background:var(--red);color:#fff;font-weight:700;text-decoration:none}
+nav{background:var(--red);padding:10px max(5vw,18px)}nav .in{display:flex;gap:0 24px;flex-wrap:wrap}
+nav a{color:#fff;padding:9px 0;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px;margin-top:28px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px;margin-top:28px}
+/* följ en fråga */
+.flow{list-style:none;padding:0;max-width:none;margin:34px 0 0}
+.flow li{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);gap:0 20px;margin:0;position:relative;padding-bottom:34px}
+.flow li::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:rgba(255,255,255,.35)}
+.flow li:last-child{padding-bottom:0}.flow li:last-child::before{display:none}
+.pin{width:56px;height:56px;border-radius:50%;background:var(--sun);display:grid;place-items:center;position:relative;z-index:1}
+.scen{background:#fff;color:#231716;border-radius:8px;padding:16px 18px;align-self:start;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.scen p{margin:0}.scen small,.kon small{font-size:15px}.bak{padding-top:4px}.bak p{margin-top:6px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);gap:20px;margin-top:30px;font-weight:700}
+.head span:last-child{grid-column:3}
+.rad{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #dccfcb;padding:6px 0}.rad:last-child{border:0}
+.ok{color:#2c6b2f;font-weight:700}
+.hand{font:italic 21px/1.5 "Snell Roundhand","Segoe Script","Bradley Hand",cursive}
+/* steg */
+.steg{list-style:none;padding:0;max-width:none;counter-reset:s;margin-top:28px}
+.steg>li{counter-increment:s;display:grid;grid-template-columns:76px minmax(0,1fr);gap:6px 20px;padding:26px 0;border-top:2px solid var(--line);margin:0}
+.steg>li::before{content:counter(s);font:700 56px/1 "Familjen Grotesk",sans-serif;color:var(--redink)}
+/* kopiera */
+.kop{position:relative;background:var(--soft);border:2px solid var(--line);border-radius:8px;padding:16px 18px;margin-top:16px;max-width:760px}
+.soft .kop{background:var(--bg)}
+.kop p,.kop pre{margin:0;white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}
+.kop button{margin-top:12px;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:var(--red);color:#fff;font:700 16px "Atkinson Hyperlegible",Verdana,sans-serif;cursor:pointer}
+.note{border:2px solid var(--redink);border-radius:8px;padding:16px 20px;margin-top:22px;max-width:760px}.note p:first-child{margin:0}
+.kon{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px}
+.kon div{border-radius:8px;padding:20px;border:3px solid var(--redink)}
+.kon .a{background:var(--sun);border-color:var(--sun);color:#231716}.kon .c{border-style:dashed}
+/* karta över systemet */
+.sys{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1.1fr) 92px minmax(0,1.1fr);align-items:stretch;margin-top:30px}
+.box{background:var(--bg);border:3px solid var(--redink);border-radius:8px;padding:18px}
+.box ul{padding:0;list-style:none;margin:10px 0 0}.box li{margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:17px;line-height:1.4}
+.pil{display:grid;place-content:center;text-align:center;font-size:15px;line-height:1.25;color:var(--mut)}
+.pil::after{content:"→";font-size:34px;line-height:1;color:var(--redink)}
+.under{grid-column:3/-1;margin-top:0;display:grid;grid-template-columns:minmax(0,1.1fr) 92px minmax(0,1.1fr)}
+.ner{text-align:center;padding:8px;color:var(--mut);font-size:15px}.ner::before{content:"↓";display:block;font-size:34px;line-height:1;color:var(--redink)}
+code{font:.92em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details{border-top:2px solid var(--line);padding:4px 0}details:last-child{border-bottom:2px solid var(--line)}
+summary{font-weight:700;padding:12px 0;cursor:pointer;min-height:44px}details p{margin:0 0 14px}
+dl{margin:24px 0 0;display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px 24px}dt{font-weight:700}dd{margin:0;max-width:62ch}
+footer{background:var(--grass);color:#fff;padding:28px max(5vw,18px)}footer a{color:#fff}
+@media(max-width:860px){.hero .in,.two,.three,.kon{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}
+.sys{display:block}.pil{padding:8px}.pil::after{content:"↓"}.under{display:block}}
+@media(max-width:700px){.head{display:none}.flow li{grid-template-columns:44px minmax(0,1fr);gap:14px}.flow li::before{left:22px}.pin{width:44px;height:44px;grid-row:1/3}.pin svg{width:24px}
+.scen{grid-column:2;grid-row:1}.bak{grid-column:2}.steg>li{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:14px}}
+@media print{nav,.kop button,.btn{display:none}.band{padding:20px 0}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+<div class="txt">
+<h1>Släktforska tillsammans med Claude</h1>
+<p class="lead">Du berättar vad du vet om släkten. Claude letar i arkiven, skriver ner varje fynd med källa och bygger ett släktträd som du kan klicka runt i.</p>
+<p>Guiden är för dig som aldrig har använt Claude eller GitHub. Du behöver inte kunna programmera, och du kan göra det själv eller tillsammans med någon.</p>
+<a class="btn" href="#kom-igang">Kom igång</a>
+</div>
+<svg viewBox="0 0 640 560" role="img" aria-label="Ett rött hus där varje fönster är en släkting. Tända fönster är personer som är hittade, mörka fönster är personer som återstår. Framför huset sitter två personer med en dator.">
+<defs>
+<g id="p"><path d="M-22 34c0-20 9-28 22-28s22 8 22 28z"/><circle r="12" cy="-6"/></g>
+<g id="f"><rect x="-37" y="-47" width="74" height="94" fill="#fff"/><rect x="-29" y="-39" width="58" height="78"/></g>
+<g id="k" stroke="#fff" stroke-width="4"><path d="M0-39V39M-29-6H29"/></g>
+</defs>
+<path d="M-640 562Q-240 545 0 470Q160 430 330 462T640 446Q1000 420 2400 440V562z" style="fill:var(--grass)"/>
+<rect x="430" y="66" width="44" height="90" fill="#5a4038"/><rect x="424" y="58" width="56" height="14" fill="#3b2925"/>
+<path d="M112 214 320 62 528 214V476H112z" fill="#a33226"/>
+<path d="M320 62 528 214V476H470V170z" fill="#7d241b" opacity=".55"/>
+<g stroke="#7d241b" stroke-width="2" opacity=".55"><path d="M150 190V476M188 162V476M226 134V476M264 106V476M302 78V476M340 78V476M378 106V476M416 134V476M454 162V476M492 190V476"/></g>
+<path d="M320 40 86 211l14 18L320 70l220 159 14-18z" fill="#3b2925"/>
+<path d="M112 222h14v254h-14zM514 222h14v254h-14zM112 338h416v10H112z" fill="#fff"/>
+<circle cx="320" cy="156" r="37" fill="#fff"/><circle cx="320" cy="156" r="29" fill="#2b2f45"/><text x="320" y="169" text-anchor="middle" font-family="Familjen Grotesk,sans-serif" font-weight="700" font-size="36" fill="#ffd34d">?</text>
+<g fill="#ffd34d"><use href="#f" x="174" y="282"/><use href="#f" x="271" y="282"/><use href="#f" x="466" y="282"/><use href="#f" x="188" y="410"/><use href="#f" x="452" y="410"/></g>
+<use href="#f" x="369" y="282" fill="#2b2f45"/>
+<g fill="#5b2a1c"><use href="#p" x="174" y="286"/><use href="#p" x="271" y="286"/><path d="M259 278q12-22 24 0l3 16h-6l-2-14h-14l-2 14h-6z"/><use href="#p" x="466" y="286"/><path d="M450 272h32v5h-32zM456 260h20v13h-20z"/><use href="#p" x="188" y="414"/><use href="#p" x="452" y="414"/><circle cx="452" cy="394" r="7"/></g>
+<g><use href="#k" x="174" y="282"/><use href="#k" x="271" y="282"/><use href="#k" x="369" y="282"/><use href="#k" x="466" y="282"/><use href="#k" x="188" y="410"/><use href="#k" x="452" y="410"/></g>
+<rect x="276" y="368" width="88" height="112" fill="#fff"/><rect x="285" y="377" width="70" height="103" fill="#2f6b58"/><path d="M294 388h22v34h-22zM324 388h22v34h-22zM294 432h22v36h-22zM324 432h22v36h-22z" fill="#245445"/><circle cx="347" cy="430" r="4" fill="#ffd34d"/>
+<rect x="262" y="476" width="116" height="12" fill="#cfc4be"/>
+<!-- bänken -->
+<ellipse cx="470" cy="534" rx="128" ry="10" fill="#1b1312" opacity=".28"/>
+<path d="M360 488h214v10H360zM372 498h9v34h-9zM553 498h9v34h-9z" fill="#5a4038"/>
+<path d="M398 490v-38q0-20 24-20t24 20v38z" fill="#33566b"/><path d="M400 484h52v12l4 36h-14l-6-30h-14l-2 30h-14z" fill="#3b2925"/><circle cx="422" cy="414" r="17" fill="#f0c3a2"/><path d="M405 412q0-18 17-18t17 18l8 3h-42z" fill="#6b6f63"/><path d="M412 423q10 9 20 0v6q-10 8-20 0z" fill="#fff"/>
+<path d="M492 490v-36q0-20 24-20t24 20v36z" fill="#ffd34d"/><path d="M486 484h54v12l-2 36h-14v-30h-14l-6 30h-14z" fill="#2b2f45"/><circle cx="516" cy="416" r="17" fill="#e2a883"/><path d="M499 416q-2-22 17-22t18 22q-6-10-16-10t-19 10z" fill="#4a2a1c"/>
+<path d="M452 460h38l6 26h-38z" fill="#e9e4e1"/><path d="M456 486h52v5h-52z" fill="#b9b0ab"/><path d="M500 462l-14 18" stroke="#ffd34d" stroke-width="11" stroke-linecap="round"/><path d="M438 458l18 18" stroke="#33566b" stroke-width="11" stroke-linecap="round"/>
+</svg>
+</div></header>
+<nav aria-label="Innehåll"><div class="in"><a href="#folj">Så går det till</a><a href="#kom-igang">Kom igång</a><a href="#fraga">Så frågar du</a><a href="#webblasare">Webbläsaren</a><a href="#lita">Kan man lita på det?</a><a href="#artiklar">Artiklar och delning</a><a href="#under-huven">Under huven</a><a href="#hjalp">När det krånglar</a></div></nav>
+
+<main>
+<section class="band"><div class="in">
+<h2>Ett tänt fönster är en släkting du har hittat</h2>
+<p class="lead">Det som byggs är en egen liten webbplats om släkten, på din dator:</p>
+<div class="three">
+<div><h3>Släktträdet</h3><p>Klicka på en person för att se liv, yrken, bostäder och var uppgiften kommer ifrån.</p></div>
+<div><h3>Kartan och filmen</h3><p>Platserna där släkten bodde, och en film som visar händelserna i tidsordning.</p></div>
+<div><h3>Artiklar och bilder</h3><p>Berättelser om en person, gård eller släktgren, med foton och källor.</p></div>
+<div><h3>Öppna frågor</h3><p>En lista över det som inte är löst, vad som redan har prövats och vad som är nästa steg.</p></div>
+<div><h3>Källorna</h3><p>Varje uppgift pekar på en källa. Du kan alltid gå tillbaka och läsa själv.</p></div>
+<div><h3>Omräknaren</h3><p>Vad var en årslön på 1 400 kronor värd? Räknar om belopp från 1914 och framåt till dagens pengar.</p></div>
+</div></div></section>
+
+<section class="band red" id="folj"><div class="in">
+<h2>Följ en fråga hela vägen till trädet</h2>
+<p class="lead">Till vänster det du ser. Till höger det som händer bakom, som du inte behöver kunna.</p>
+<div class="head"><span>Det du ser</span><span>Det som händer bakom</span></div>
+<ol class="flow">
+<li><div class="scen"><p>”Karl Andersson föddes omkring 1909 i Vimmerby. Vilka var hans föräldrar?”</p></div>
+<div class="pin"><svg width="30" viewBox="0 0 30 30"><path d="M3 5h24v16H14l-7 6v-6H3z" fill="#231716"/></svg></div>
+<div class="bak"><h3>Du frågar</h3><p>Claude skriver upp frågan i en lista och tittar efter vad som redan är känt och prövat, så att inget görs två gånger.</p></div></li>
+<li><div class="scen"><p>”Jag börjar i folkräkningen 1910 och går sedan till födelseboken.”</p></div>
+<div class="pin"><svg width="30" viewBox="0 0 30 30" fill="none" stroke="#231716" stroke-width="4"><circle cx="12" cy="12" r="8"/><path d="m18 18 9 9" stroke-linecap="round"/></svg></div>
+<div class="bak"><h3>Claude letar i arkiven</h3><p>Claude söker i Riksarkivets öppna register och i en webbläsare. Är det flera frågor kan flera <em>forskare</em>, hjälpare till Claude, leta samtidigt.</p></div></li>
+<li><div class="scen"><p class="hand">Karl Johan, f. 20/11 1909</p><p><small>”Jag är osäker på ett ord. Kan du läsa det?”</small></p></div>
+<div class="pin"><svg width="30" viewBox="0 0 30 30"><path d="M4 5q6-2 11 2 5-4 11-2v19q-6-2-11 2-5-4-11-2z" fill="#231716"/><path d="M15 8v17" stroke="#ffd34d" stroke-width="2"/></svg></div>
+<div class="bak"><h3>Du och Claude läser ihop</h3><p>Claude läser gammal handstil men gissar fel ibland. Känner du någon som är van vid sådan stil är det till stor hjälp här.</p></div></li>
+<li><div class="scen"><div class="rad"><span>Namnet stämmer</span><span class="ok">Ja</span></div><div class="rad"><span>Födelsedagen stämmer</span><span class="ok">Ja</span></div><div class="rad"><span>Orten stämmer</span><span class="ok">Ja</span></div></div>
+<div class="pin"><svg width="30" viewBox="0 0 30 30" fill="none" stroke="#231716" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 16 7 7L25 7"/></svg></div>
+<div class="bak"><h3>Fyndet prövas</h3><p>En <em>granskare</em> försöker visa att det är fel person. Det fanns ofta flera Karl Andersson i samma socken.</p></div></li>
+<li><div class="scen"><div class="rad"><span>Far</span><strong>Johan Andersson</strong></div><div class="rad"><span>Källa</span><span>Födelsebok, Vimmerby</span></div><div class="rad"><span>Säkerhet</span><span class="ok">Bekräftad</span></div></div>
+<div class="pin"><svg width="30" viewBox="0 0 30 30"><path d="M3 6h9l3 4h12v15H3z" fill="#231716"/></svg></div>
+<div class="bak"><h3>Det skrivs ner</h3><p>Fyndet sparas i en vanlig textfil på din dator, med källa. Även det som <em>inte</em> gav något skrivs i en logg. En automatisk kontroll letar efter fel, till exempel en mor som är yngre än sitt barn.</p></div></li>
+<li><div class="scen"><p>Trädet har fått två nya personer. ”Ska vi leta efter Johans föräldrar härnäst?”</p></div>
+<div class="pin"><svg width="30" viewBox="0 0 30 30"><path d="M4 3h22v24H4z" fill="#231716"/><path d="M7 6h7v8H7zM16 6h7v8h-7zM7 16h7v8H7zM16 16h7v8h-7z" fill="#ffd34d"/></svg></div>
+<div class="bak"><h3>Ett fönster tänds</h3><p>Webbplatsen byggs om, och nästa fråga ligger överst i listan. Så går du bakåt, en generation i taget.</p></div></li>
+</ol>
+<p><small>Karl och Johan är påhittade exempel.</small></p>
+</div></section>
+
+<section class="band" id="kom-igang"><div class="in">
+<h2>Kom igång</h2>
+<p class="lead">Steg 1–4 gör du bara en gång. Räkna med att det tar en stund.</p>
+<div class="two">
+<div><h3>Det här behöver du</h3><ul>
+<li><strong>En dator.</strong> Mac är enklast. Windows kräver fler förberedelser, se <a href="#windows">längre ner</a>.</li>
+<li><strong>Ett Claude-konto som kostar pengar.</strong> Det minsta heter Pro och kostar 20 dollar i månaden plus skatt (december 2026, <a href="https://claude.com/pricing">aktuella priser</a>). Gratiskontot räcker inte.</li>
+<li><strong>Webbläsaren Chrome.</strong></li></ul></div>
+<div><h3>Bra att ha, men inte nödvändigt</h3><ul>
+<li><strong>ArkivDigital.</strong> Betaltjänst med färgfotade kyrkböcker och namnsök. Vänta tills du märker att du saknar den.</li>
+<li><strong>Gratiskonton</strong> hos Riksarkivet, Geneanet och FamilySearch.</li>
+<li><strong>GitHub</strong> behövs inte för att komma igång.</li></ul></div>
+</div>
+<ol class="steg">
+<li><div><h3>Installera Claude på datorn</h3><p>Hämta programmet på <a href="https://claude.com/download">claude.com/download</a>, öppna det och logga in. Det är programmet du ska ha, inte webbsidan, eftersom allt ska sparas på din dator.</p></div></li>
+<li><div><h3>Skapa en tom mapp</h3><p>Gör en ny mapp i din hemmapp och kalla den till exempel <strong>min-slakt</strong>. Lägg den inte i iCloud, OneDrive eller Dropbox. Deras synkning kan störa filerna.</p></div></li>
+<li><div><h3>Öppna mappen i Claude</h3><p>Klicka på <strong>Code</strong> högst upp i sidofältet. Vid rutan där man skriver väljer du <strong>Local</strong> (den här datorn) och sedan <strong>Open folder…</strong> och din mapp. Knapparna kan flytta sig när programmet uppdateras.</p></div></li>
+<li><div><h3>Be Claude ställa i ordning allt</h3><p>Kopiera texten, klistra in den och tryck Enter. Saknas något program på datorn säger Claude vad du ska hämta.</p>
+<div class="kop"><pre>Jag är nybörjare och vill släktforska med systemet på https://github.com/avrclaesson/slaktforsk-system. Vi arbetar i en tom mapp på min dator.
+
+1. Läs README i det repot. Kontrollera att datorn har git, Python 3.10 eller senare med PyYAML, och Node.js. Saknas något: förklara med enkla ord vad jag ska ladda ner och från vilken officiell sida, och vänta på mig.
+2. Sätt upp ett nytt forskningsrepo i den här mappen enligt "Börja från början". Kör kontrollen och spara en första version med git, bara på den här datorn. Behöver git ett namn, så fråga mig.
+3. Säg till när allt är klart. Fråga inte om släkten än.</pre><button type="button">Kopiera</button></div>
+<p>Claude frågar innan något ändras eller körs på datorn. Läs frågan och godkänn. Förstår du den inte, skriv ”förklara enklare”. När allt är klart startar du en <strong>ny session i samma mapp</strong>. Först då hittar Claude sina nya verktyg. Godkänn verktygen om du får frågan.</p></div></li>
+<li><div><h3>Berätta om släkten</h3><p>Trädet utgår från en person, som i systemet kallas <em>proband</em>. Det kan vara du själv eller någon annan. Skriv det du vet, i vilken ordning som helst:</p>
+<div class="kop"><p>Starta uppdraget för mig, Anna Berg. Jag är född 1990 i Skara. Fråga mig om resten, en fråga i taget och med enkla ord.</p><button type="button">Kopiera</button></div>
+<p>Byt ut uppgifterna mot dina egna. Claude frågar vidare om föräldrar och generationen före dem. Skriv alltid namn när du berättar om någon, inte bara släktskap, så blir det aldrig oklart vem du menar. ”Vet inte” är ett bra svar.</p></div></li>
+<li><div><h3>Ta första frågan</h3><p>Skriv <code>/forska</code>. Claude väljer den viktigaste frågan, letar, prövar och skriver ner. Be sedan: ”Visa sajten.”</p></div></li>
+</ol>
+</div></section>
+
+<section class="band soft"><div class="in">
+<h2>Börja med det släkten minns</h2>
+<div class="two">
+<div><h3>Fråga dina släktingar</h3><p>Minnen är ledtrådar som inte finns i något arkiv. Fråga gärna de äldsta först, till exempel:</p><ul>
+<li>Vad hette dina föräldrar och deras föräldrar, och vad kallades de?</li><li>Vilken gård, by eller gata bodde de på?</li><li>Vad arbetade de med?</li><li>Var ligger de begravda?</li><li>Åkte någon till Amerika?</li><li>Finns det en släktbibel, brev eller foton med namn på baksidan?</li></ul></div>
+<div><h3>Ge det till Claude</h3><p>Skriv ner svaren som de sägs, även osäkra: ”Min faster tror att hon hette Elvira.” Då vet Claude att det är ett minne som ska kontrolleras.</p><p>Fota släktbibeln, breven och fotona och dra in bilderna i rutan där du skriver. Berätta vilka som är med.</p><p>Ta en gren i taget och sluta medan det är roligt. Allt finns kvar till nästa gång.</p></div>
+</div></div></section>
+
+<section class="band" id="fraga"><div class="in">
+<h2>Skriv som till en kunnig vän</h2>
+<p class="lead">Det finns inga hemliga kommandon. Tre saker gör svaren bättre: säg <strong>vem</strong> det gäller, vad du <strong>redan vet</strong>, och <strong>hur</strong> du vet det.</p>
+<div class="two">
+<div><h3>Svårt att hjälpa till med</h3><p>”Hitta min släkt.”</p></div>
+<div><h3>Lätt att hjälpa till med</h3><p>”Elin Berg föddes omkring 1912, kanske i Åre. I släkten sägs det att hon hade en bror som var smed. Vilka var hennes föräldrar?”</p></div>
+</div>
+<h3 style="margin-top:44px">Meningar att låna</h3>
+<div class="two" id="lana" style="margin-top:4px"></div>
+</div></section>
+
+<section class="band soft" id="webblasare"><div class="in">
+<h2>Claude kan använda webbläsaren åt dig</h2>
+<p class="lead">Mycket går att söka direkt. Andra arkiv kräver en riktig webbläsare, och ibland att du är inloggad. Det finns två sätt.</p>
+<div class="two">
+<div><h3>Claudes eget fönster</h3><p>Följer med systemet. Ett separat Chrome-fönster öppnas som du kan titta på medan Claude klickar. Logga in på arkiven där en gång, så är du oftast inloggad nästa gång också.</p><p><strong>Börja med det här.</strong> Det är skilt från din vanliga webbläsare med bank och e-post.</p></div>
+<div><h3>Claude in Chrome</h3><p>Ett tillägg till din egen Chrome. Claude arbetar i flikar där du redan är inloggad, till exempel på ArkivDigital.</p><p>I Claude: öppna <strong>Settings</strong>, sedan <strong>Connectors</strong>, välj <strong>Claude in Chrome</strong> och följ stegen. Skriv sedan: ”Använd Claude in Chrome.” Dyker det inte upp, be Claude hjälpa dig.</p></div>
+</div>
+<div class="note"><p><strong>Tre regler för webbläsaren</strong></p><ul>
+<li>Du loggar själv in. Skriv aldrig lösenord i chatten.</li>
+<li>Kommer rutan ”Jag är inte en robot” klickar du i den själv.</li>
+<li>Låt aldrig Claude arbeta på banken, vården eller myndigheter. Anthropic, som gör Claude, råder till en egen Chrome-profil utan sådana konton.</li></ul></div>
+</div></section>
+
+<section class="band" id="lita"><div class="in">
+<h2>Kan man lita på det?</h2>
+<p class="lead">Lita på källan, inte på Claude. Claude kan läsa fel och blanda ihop två personer med samma namn. Därför är varje uppgift märkt med hur säker den är.</p>
+<div class="kon">
+<div class="a"><h3>Bekräftad</h3><p>Läst i en kyrkbok eller ett register, och namn, datum och ort stämmer.</p></div>
+<div><h3>Att verifiera</h3><p>Rimlig, men kommer från till exempel någon annans släktträd. Leta efter originalet.</p></div>
+<div class="c"><h3>Osäker</h3><p>En gissning, ett minne eller uppgifter som säger emot varandra.</p></div>
+</div>
+<div class="two">
+<div><h3>Kontrollera det viktigaste själv</h3><p>Titta på varje ny förälder som är märkt bekräftad. Ett fel där gör att hela grenen bakåt blir någon annans släkt. Be Claude: ”Visa källan och förklara varför det är rätt person.”</p></div>
+<div><h3>Var rädd om de levande</h3><p>Det du skriver och visar skickas till Claude. Skriv aldrig personnummer, adresser eller telefonnummer till levande släktingar. Fråga dem innan du lägger in dem. Det gäller också hälsa, tro och annat känsligt.</p></div>
+</div></div></section>
+
+<section class="band soft" id="artiklar"><div class="in">
+<h2>Gör fynden till något släkten vill läsa</h2>
+<div class="three">
+<div><h3>Skriv en artikel</h3><p>”Skriv en artikel om smeden Johan Andersson, för släktingar som aldrig har hört talas om honom. Använd bara det som finns i trädet och säg vad som är osäkert.” Artikeln får källor, bilder och länkar till trädet.</p></div>
+<div><h3>Lägg till bilder</h3><p>Dra in ett foto och berätta vem, var och ungefär när. Claude kan också leta i museernas fotosamlingar. Bilder med upphovsrätt länkas i stället för att kopieras.</p></div>
+<div><h3>Dela med släkten</h3><p>”Bygg den publika versionen.” Där är levande personer dolda, liksom frågor och logg, och bygget stoppas om en levande persons hela namn står kvar i någon text. Läs ändå igenom allt, fråga släkten, och be sedan Claude om hjälp att lägga ut sajten.</p></div>
+</div>
+<p>Vill du flytta till ett annat program finns länken <strong>GEDCOM</strong> på sidan med trädet. Det är ett format som MyHeritage, Ancestry och Gramps kan läsa. Filen i din egen version innehåller även levande personer, så dela den från den publika versionen.</p>
+</div></section>
+
+<section class="band" id="under-huven"><div class="in">
+<h2>Under huven, för den nyfikne</h2>
+<p class="lead">Claude är hjärnan, men minns inte av sig själv från gång till gång. Systemet är minnet och arbetsreglerna: en mapp med textfiler på din dator.</p>
+<div class="sys">
+<div class="box"><h3>Där Claude letar</h3><ul><li><strong>Riksarkivets register</strong> via en direktkoppling (MCP). Födda, döda och vigda, men bara i vissa län. Kopplingen är öppen för alla och ligger ibland nere.</li><li><strong>Webbläsaren</strong> för kyrkböcker, gravregister och Geneanet.</li><li><strong>Webbsök</strong> för böcker, tidningar och museer.</li></ul></div>
+<div class="pil">fynd</div>
+<div class="box"><h3>Claude</h3><ul><li><strong>Instruktioner</strong> (skills): hur man släktforskar, vad som räknas som bevis.</li><li><strong>Forskare</strong> letar.</li><li><strong>Granskare</strong> försöker motbevisa.</li><li><strong>/forska</strong> kör hela varvet.</li></ul></div>
+<div class="pil">skriver och läser</div>
+<div class="box"><h3>Mappen på din dator</h3><ul><li><code>data/personer</code> en fil per person</li><li><code>data/fragor.yaml</code> öppna frågor</li><li><code>data/kallor.yaml</code> alla källor</li><li><code>grenar/</code> logg och lärdomar för varje gren av släkten</li><li><code>system/</code> verktygen, delade av alla som använder systemet</li></ul></div>
+<div class="under"><div></div><div></div><div class="ner">kontrolleras och byggs</div>
+<div></div><div></div><div class="box"><h3>Din webbplats</h3><p style="margin-top:6px">Träd, karta, artiklar och källor. Den byggs om från mappen varje gång, så inget behöver ändras på två ställen.</p></div></div>
+</div>
+<dl>
+<dt>Skill</dt><dd>En instruktion som Claude läser innan arbetet börjar. Ungefär som en arbetsbeskrivning.</dd>
+<dt>Agent</dt><dd>En hjälpare som Claude skickar i väg med en avgränsad uppgift. Forskaren och granskaren är agenter.</dd>
+<dt>MCP</dt><dd>En direktkoppling mellan Claude och en tjänst, som en egen telefonlinje till Riksarkivet.</dd>
+<dt>Git</dt><dd>Sparar varje version av mappen, så att du kan ångra och se när något ändrades.</dd>
+<dt>GitHub</dt><dd>En webbplats där sådana mappar kan lagras. Systemets verktyg hämtas därifrån. Din släkt läggs inte dit om du inte själv väljer det.</dd>
+<dt>Repo</dt><dd>En mapp som git håller reda på. Din släkt är ett repo, verktygen är ett annat.</dd>
+</dl>
+</div></section>
+
+<section class="band soft" id="hjalp"><div class="in">
+<h2>När det krånglar</h2>
+<p class="lead">Det bästa första steget är nästan alltid att skriva till Claude vad du ser, eller dra in en skärmbild, och be om hjälp.</p>
+<div style="margin-top:24px">
+<details open><summary>Claude hittar inte /forska</summary><p>Starta en ny session och kontrollera att det är rätt mapp, den som har mapparna <code>data</code> och <code>system</code> i sig. Skriv annars: ”Kontrollera att länkarna till skills och agenter fungerar och laga dem.”</p></details>
+<details><summary>Claude säger att gränsen är nådd</summary><p>Kontot har ett tak för hur mycket man får använda under en period. Vänta tills den tid som visas. Arbetet i mappen finns kvar.</p></details>
+<details><summary>En sida är låst eller kräver inloggning</summary><p>Logga in själv i fönstret och skriv ”klart”. Går det inte, öppna sidan själv och dra in en skärmbild av <em>hela</em> posten.</p></details>
+<details><summary>Riksarkivets koppling svarar inte</summary><p>Den drivs som ett öppet försök och kan vara pausad i perioder. Det är inget fel på din dator. Skriv: ”Använd webbläsaren i stället.” Claude söker då på Riksarkivets vanliga webbplats, där du ibland får klicka i ”Jag är inte en robot”.</p></details>
+<details><summary>Claude hittar ingenting</summary><p>Det är vanligt. Register saknas för många län, och stavningen varierade. Pröva grannförsamlingen, ett syskon eller en annan gren. Det som inte gav något sparas, så att du slipper leta där igen.</p></details>
+<details><summary>Något blev fel i trädet</summary><p>Skriv vad som är fel och hur du vet det: ”Det är fel Elin Berg, vår dog 1968.” Du kan också skriva: ”Ångra det du gjorde sist.”</p></details>
+<details><summary>Hur fortsätter jag en annan dag?</summary><p>Öppna samma mapp, starta en ny session och skriv: ”Var var vi? Sammanfatta enkelt och föreslå nästa fråga.”</p></details>
+<details><summary>Hur säkerhetskopierar jag?</summary><p>Kopiera hela mappen till en USB-disk då och då, och behåll originalfotona på ett ställe till. Vill du ha kopian på nätet kan Claude hjälpa dig med ett <em>privat</em> repo på GitHub.</p></details>
+<details id="windows"><summary>Jag har Windows</summary><p>Guiden är inte provad på Windows. Systemet använder länkar mellan mappar som Windows stänger av från början. Slå på Utvecklarläge i Windows inställningar och installera Git för Windows från <a href="https://git-scm.com">git-scm.com</a> före steg 4. Lägg till i texten du klistrar in: ”Jag har Windows. Slå på core.symlinks innan du hämtar systemet, och kontrollera att länkarna och kommandot python3 fungerar.”</p></details>
+</div></div></section>
+</main>
+<footer><div class="in"><strong>Börja med en enda fråga i kväll.</strong> Systemet är gratis att använda och ändra (MIT-licens) och finns på <a href="https://github.com/avrclaesson/slaktforsk-system">GitHub</a>.</div></footer>
+<script>
+{
+const M=[['Börja om efter en paus','Var var vi? Sammanfatta enkelt och föreslå nästa fråga.'],
+['Forska om en viss person','/forska Elin Berg'],
+['Leta efter en person','Leta efter Elin Berg, född omkring 1912, kanske i Åre. Det är vad släkten minns, vi har ingen källa.'],
+['Föra in ett foto','Här är ett foto av baksidan på släktbibeln. Skriv av det, och säg vilka ord du är osäker på innan du för in något.'],
+['Kontrollera ett fynd','Hur säkert är det att det är rätt person? Visa källan och säg vad som talar emot.'],
+['Få frågor att ställa','Vilka fem frågor ska jag ställa till mina släktingar för att komma vidare?'],
+['Få det enklare','Förklara det igen för någon som aldrig har släktforskat. Kort, och utan facktermer.'],
+['Avsluta för dagen','Spara allt. Berätta vad vi hittade i dag, hur säkert det är och vad vi gör nästa gång.']];
+document.getElementById('lana').innerHTML=M.map(([r,t])=>`<div><div class="kop" style="height:100%"><strong>${r}</strong><p>${t}</p><button type="button">Kopiera</button></div></div>`).join('');
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('.kop button');if(!b)return;
+ const t=b.parentNode.querySelector('pre,p');
+ try{await navigator.clipboard.writeText(t.textContent);b.textContent='Kopierat'}
+ catch{const r=document.createRange();r.selectNodeContents(t);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Markerat. Tryck Ctrl+C eller Cmd+C'}
+ setTimeout(()=>b.textContent='Kopiera',2500)});
+const oppna=()=>{const d=location.hash.length>1&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS')d.open=true};
+addEventListener('hashchange',oppna);oppna();
+}
+</script>
+</body>
+</html>

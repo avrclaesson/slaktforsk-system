@@ -20,6 +20,8 @@ Referenser (läs vid behov):
 ### `data/projekt.yaml`
 `titel` (sajtens rubrik), `beskrivning` (vem och vilka grenar), `grenar` (valfritt efternamn per
 gren: `farfar`, `farmor`, `morfar`, `mormor`) och `sarskilda_kallor` (lista med fritext).
+Valfritt: `publik_titel` och `publik_beskrivning`, som den publika sajten använder i stället för `titel` och `beskrivning`.
+Namnge inga levande där.
 
 ### `data/personer/<id>.yaml`
 `id` = filnamnet, gemener `a-z0-9_`. Exempel med alla fält:
@@ -175,7 +177,9 @@ Se `referens/metod.md` → "Vad varje källa ger".
 - Levande personer: namn och årtal räcker. Aldrig adresser, telefonnummer, personnummer eller
   exakta åldrar från telefonbokssajter (eniro, hitta.se, ratsit).
 - Sätt `levande: false` bara när döden är belagd (eller personen är begravd).
-- Den publika sajten (`bygg.py --publik`) döljer levande personer samt frågor och logg.
+- Den publika sajten (`bygg.py --publik`) döljer levande personer samt frågor och logg. Står en levande
+  persons namn kvar i en artikel, anteckning eller grennamn avbryts bygget och säger var. Skriv om texten; kringgå inte.
+  Lösa förnamn ger bara en varning (`FÖRNAMN PÅ LEVANDE`): läs dem och skriv om, t.ex. "probandens mormor", före publicering.
 
 ## Svara användaren
 Säg vad som hittades och med vilken säkerhet, vad som inte gick att hitta, och vilket nästa steg
