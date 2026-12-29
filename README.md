@@ -36,6 +36,8 @@ På Windows kräver länkarna till skills och agenter att symboliska länkar är
 | `scripts/slakt.py` | Datamodell: läser `data/`, räknar ut relation, gren och generation, validerar, integritetsregler |
 | `scripts/kontrollera.py` | Validering – körs efter varje ändring |
 | `scripts/inaktuellt.py` | Letar text som halkat efter `data/`: lösta frågor med steg kvar, gamla `LAGE.md`, okända id, lösa bilagor. Körs av `kontrollera.py` |
+| `scripts/granska.py` | Listar öppna frågor vars personer ändrats sedan frågan granskades. Stoppar inget |
+| `scripts/commitvakt.py` | Hook i Claude Code: stoppar `git commit` så länge det finns fel eller inaktuell text |
 | `scripts/gren.py` | Skriver ut en grens anor och öppna frågor ur `data/` |
 | `scripts/bygg.py` | Bygger sajten till `_site/` (fullständig eller `--publik` utan levande personer) |
 | `scripts/kpi.py`, `data/kpi.yaml` | Omräkning av gamla belopp med SCB:s KPI |
@@ -61,9 +63,12 @@ Kopiera också raderna med `riksarkivet` från `system/mall/.claude/settings.jso
 
 ## Rensa inaktuell text i ett befintligt repo
 
-Efter att submodulen uppdaterats visar `python3 system/scripts/kontrollera.py` rader som börjar med `INAKTUELLT`. De är
-varningar och stoppar varken bygget eller workflowen. Avsnitten "Öppet" och "Nästa konkreta steg" i `LAGE.md` ska bort:
+Efter att submodulen uppdaterats visar `python3 system/scripts/kontrollera.py` rader som börjar med `INAKTUELLT`. De
+stoppar commits i Claude Code och GitHub-kontrollen, men inte sajtbygget. Avsnitten "Öppet" och "Nästa konkreta steg" i `LAGE.md` ska bort:
 flytta först det som saknas i `data/fragor.yaml` dit.
+
+Vakten slås på genom att kopiera `hooks` från `system/mall/.claude/settings.json` till repots `.claude/settings.json`, och
+`--strikt` i `.github/workflows/sajt.yml`. Läs sedan frågorna mot personfilerna och kör `granska.py --klar alla` en gång.
 
 ## Utveckla systemet
 
@@ -71,7 +76,8 @@ Skripten hittar forskningsrepot själva: mappen ovanför `system/`, eller `SLAKT
 är satt. Körs de direkt i det här repot används `mall/` som exempel:
 
 ```bash
-python3 scripts/kontrollera.py && python3 scripts/bygg.py   # testar mot mall/
+python3 scripts/kontrollera.py --strikt && python3 scripts/bygg.py   # testar mot mall/
+python3 tests/test_kontroll.py
 ```
 
 Ändringar här når forskningsrepona när de kör `git submodule update --remote system` och committar.

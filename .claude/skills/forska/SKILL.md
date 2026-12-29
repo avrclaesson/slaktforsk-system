@@ -57,12 +57,16 @@ För varje gren som berördes:
   (agentens LÄRDOMAR-avsnitt), en daterad rad per insikt. Rätta fakta i grenens CLAUDE.md om de
   visat sig fel.
 
-**Rensa det som blivit inaktuellt.** Kör `kontrollera.py` igen och åtgärda raderna som börjar med `INAKTUELLT` i det du
-rört. Skriptet ser datum, id och filer, men inte om en mening har blivit fel. Läs därför igenom grenens `LAGE.md` och
+**Rensa det som blivit inaktuellt.** Kör `kontrollera.py` igen och åtgärda alla rader som börjar med `INAKTUELLT`; annars
+stoppas committen. Skriptet ser datum, id och filer, men inte om en mening har blivit fel. Läs därför igenom grenens `LAGE.md` och
 `CLAUDE.md` och `bakgrund` och `nasta_steg` i frågorna du rört, och jämför med personfilerna. Leta särskilt efter:
 - "okänt", "inte belagt" eller "att verifiera" om något som nu är `bekräftad`, eller tvärtom,
 - nästa steg som redan är gjorda, här eller i en annan gren,
 - fallgropar och hypoteser som fyndet har avgjort.
+
+Rader som börjar med `GRANSKA` är öppna frågor vars personer har ändrats. Läs varje sådan fråga mot personfilerna: är den
+besvarad, delvis besvarad eller oförändrad? Rätta frågan, och markera den först därefter:
+`python3 system/scripts/granska.py --klar <id>`. Använd inte `--klar alla` utan att ha läst alla.
 
 Rör ett gemensamt pass en gren ska även den grenens `LAGE.md` skrivas om. Loggarna är historik och rättas inte i efterhand.
 

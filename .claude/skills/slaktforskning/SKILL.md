@@ -167,7 +167,8 @@ Se `referens/metod.md` → "Vad varje källa ger".
    lägg varaktiga lärdomar om källorna under "Lärdomar" i grenens `CLAUDE.md`. Ändringar som rör
    hela trädet loggas i `research/logg.md`.
 6. **Validera:** `python3 system/scripts/kontrollera.py` ska ge 0 fel. Läs varningarna: åldersvarningar
-   kan avslöja förväxlingar. Rader med `INAKTUELLT` pekar ut text som halkat efter `data/`; åtgärda dem i det du rört.
+   kan avslöja förväxlingar. Rader med `INAKTUELLT` pekar ut text som halkat efter `data/` och stoppar committen.
+   Rader med `GRANSKA` är öppna frågor som kan ha blivit besvarade, se steg 6 i skillen `forska`.
 7. **Bygg** `python3 system/scripts/bygg.py` och kontrollera personsidan.
 
 ## Integritet

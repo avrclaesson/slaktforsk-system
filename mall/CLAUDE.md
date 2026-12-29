@@ -24,6 +24,7 @@ post i `research/logg.md`.
 - `data/film.yaml` – filmens kapitel. `data/bilder.yaml` – bildregister. `data/artiklar/<id>.md` – artiklar med
   bilder om släkter och ämnen (alla tre valfria).
 - `data/kallor.yaml` – källregister. `data/fragor.yaml` – öppna frågor, nästa steg och döda spår.
+  `data/granskat.yaml` – när varje fråga senast jämfördes med personfilerna. Skrivs av `granska.py`.
 - `grenar/<gren>/` – **en mapp per gren, en agent per mapp** (se nedan). `research/logg.md` – gemensam
   logg för pass som rör hela trädet eller flera grenar.
 - `bilder/` – foton av personer. `arkiv/` – orörda originalfiler från tidigare arbete. Ändra aldrig.
@@ -52,8 +53,8 @@ lärdomar om källorna under "Lärdomar" i grenens `CLAUDE.md`.
   (`--publik`) döljer levande och de med okänd status födda de senaste 100 åren.
 - Skriv varje uppgift på ett ställe. Fakta om personer står i personfilen, öppna frågor och nästa steg i
   `data/fragor.yaml`. Grenens lista skrivs ut av `gren.py`; kopiera den aldrig till `LAGE.md` eller `CLAUDE.md`.
-- Efter varje ändring i `data/`: kör `python3 system/scripts/kontrollera.py` (0 fel, och åtgärda raderna
-  som börjar med `INAKTUELLT` i det du rört) och logga i
+- Efter varje ändring i `data/`: kör `python3 system/scripts/kontrollera.py` (0 fel och 0 inaktuella,
+  annars stoppas committen) och logga i
   grenens `logg.md` (eller `research/logg.md` om ändringen rör flera grenar).
 - Ett repo per uppdrag. För aldrig in personer, källor eller anteckningar från ett annat
   uppdrag, även om släkterna möts. Notera i så fall bara att en koppling finns.
@@ -62,6 +63,7 @@ lärdomar om källorna under "Lärdomar" i grenens `CLAUDE.md`.
 ## Kommandon (från repots rot)
 ```bash
 python3 system/scripts/kontrollera.py          # validera, och leta inaktuell text
+python3 system/scripts/granska.py              # öppna frågor som kan ha blivit besvarade
 python3 system/scripts/gren.py                 # öppna frågor per gren
 python3 system/scripts/gren.py morfar          # en grens anor, frågor och nästa steg
 python3 system/scripts/bygg.py                 # bygg fullständig sajt till _site/

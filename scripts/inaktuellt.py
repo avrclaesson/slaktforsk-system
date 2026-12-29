@@ -1,6 +1,6 @@
 """Leta text som blivit inaktuell: det som skrivs för hand runt data/ och därför kan halka efter.
 
-Körs av kontrollera.py. Allt här är varningar, aldrig fel. Kontrollen hittar bara det en maskin kan se
+Körs av kontrollera.py. Raderna stoppar en commit (commitvakt.py) och GitHub-kontrollen. Kontrollen hittar bara det en maskin kan se
 (datum, id, filer). Om texten i sak stämmer med data/ måste läsas, se steg 6 i skillen forska."""
 from __future__ import annotations
 
