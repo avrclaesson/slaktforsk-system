@@ -180,9 +180,14 @@ Se `referens/metod.md` → "Vad varje källa ger".
 - Levande personer: namn och årtal räcker. Aldrig adresser, telefonnummer, personnummer eller
   exakta åldrar från telefonbokssajter (eniro, hitta.se, ratsit).
 - Sätt `levande: false` bara när döden är belagd (eller personen är begravd).
-- Den publika sajten (`bygg.py --publik`) döljer levande personer samt frågor och logg. Står en levande
-  persons namn kvar i en artikel, anteckning eller grennamn avbryts bygget och säger var. Skriv om texten; kringgå inte.
-  Lösa förnamn ger bara en varning (`FÖRNAMN PÅ LEVANDE`): läs dem och skriv om, t.ex. "probandens mormor", före publicering.
+- Den publika sajten (`bygg.py --publik`) döljer levande personer samt frågor och logg. Okända föräldrar (`platshallare`) till
+  nutida personer räknas som levande tills de har `dod` eller `levande: false`. Uppgifter om döda visas.
+- Bygget avbryts och säger var om en levande persons hela namn, ett personnummer eller ett telefonnummer står kvar i en text.
+  Skriv om texten; kringgå inte.
+- **Före publicering:** läs raderna `FÖRNAMN PÅ LEVANDE` och `LÄS IGENOM` från bygget. Läs sedan själv alla anteckningar, `anm`,
+  artiklar och bildtexter som visas, och leta efter sådant skriptet inte ser: födelsedag, adress, hälsa, tro eller annat om en
+  levande utan att namnet står där ("sonen, född 1960, är sjuk"). Titta på varje foto. Berätta för användaren vad du ändrat och
+  vad som är tveksamt, och publicera först när användaren sagt ja.
 
 ## Svara användaren
 Säg vad som hittades och med vilken säkerhet, vad som inte gick att hitta, och vilket nästa steg

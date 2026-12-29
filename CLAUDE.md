@@ -11,4 +11,4 @@ forskningsrepo (t.ex. `august-slaktforsk`, `tuva-slaktforsk`). Arbetsspråk är 
   i dem skrivs som de körs från forskningsrepots rot: `python3 system/scripts/...`.
 - `mall/` är startfilerna för ett nytt forskningsrepo. Ändras datamodellen ska mallen följa med.
 - Testa: `python3 scripts/kontrollera.py && python3 scripts/bygg.py && python3 scripts/bygg.py --publik`
-  (kör mot `mall/`), och helst även i ett riktigt forskningsrepo.
+  (kör mot `mall/`), och `python3 -m unittest discover tests` (påhittad familj; att levande inte läcker), och helst även i ett riktigt forskningsrepo.
