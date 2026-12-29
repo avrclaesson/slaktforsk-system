@@ -12,7 +12,7 @@ belopp (KPI) och GEDCOM-export (för Gramps, MyHeritage m.fl.).
 ```bash
 git clone --recurse-submodules <det här repots adress>
 pip install pyyaml
-python3 system/scripts/bygg.py --serva      # öppna http://localhost:8000
+python3 system/scripts/bygg.py --serva      # bygger sajten och visar den på http://localhost:8000
 ```
 Har du redan klonat utan `--recurse-submodules`: `git submodule update --init`.
 

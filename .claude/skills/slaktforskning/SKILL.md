@@ -171,7 +171,10 @@ Se `referens/metod.md` → "Vad varje källa ger".
 6. **Validera:** `python3 system/scripts/kontrollera.py` ska ge 0 fel. Läs varningarna: åldersvarningar
    kan avslöja förväxlingar. Rader med `INAKTUELLT` pekar ut text som halkat efter `data/` och stoppar committen.
    Rader med `GRANSKA` är öppna frågor som kan ha blivit besvarade, se steg 6 i skillen `forska`.
-7. **Bygg** `python3 system/scripts/bygg.py` och kontrollera personsidan.
+7. **Bygg** `python3 system/scripts/bygg.py`, kontrollera personsidan och ge användaren länken till sajten utan att bli
+   ombedd. Är den inte redan igång: kör `python3 system/scripts/bygg.py --serva` i bakgrunden och ge adressen som skrivs ut
+   (normalt `http://localhost:8000`). Annars räcker det att användaren laddar om sidan. I en molnsession når användaren inte
+   localhost; säg det. Gör en artefakt eller publicera bara om användaren ber om det.
 
 ## Integritet
 - Levande personer: namn och årtal räcker. Aldrig adresser, telefonnummer, personnummer eller

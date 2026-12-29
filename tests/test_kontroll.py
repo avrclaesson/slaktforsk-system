@@ -2,7 +2,9 @@
 import json
 import os
 import pathlib
+import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -70,6 +72,25 @@ class Kontroll(unittest.TestCase):
         self.assertRegex(r.stderr, r"LEVANDE NAMNGES: proband i .*personer/far\.html")
         self.assertFalse((self.rot / "_site").exists())
         self.assertEqual(self.kor("bygg.py").returncode, 0)
+
+    def test_okant_falt(self):
+        fil = self.rot / "data" / "personer" / "proband.yaml"
+        fil.write_text(fil.read_text(encoding="utf-8") + "föräldrar: {far: x}\nyrken: []\nfodd: {datum: '1990', årt: Skara}\n", encoding="utf-8")
+        r = self.kor("kontrollera.py")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for text in ("'föräldrar', visas inte – menas 'foraldrar'?", "menas 'yrke'?", "proband.fodd: okänt fält 'årt'"):
+            self.assertIn(text, r.stdout)
+
+    def test_serva_bara_lokalt(self):
+        miljo = {k: v for k, v in os.environ.items() if k != "SLAKTFORSK_PROJEKT"}
+        p = subprocess.Popen([sys.executable, "system/scripts/bygg.py", "--serva"], cwd=self.rot, env=miljo, stdout=subprocess.PIPE, text=True)
+        self.addCleanup(p.stdout.close)
+        self.addCleanup(p.wait)
+        self.addCleanup(p.kill)
+        port = next(int(m.group(1)) for rad in p.stdout if (m := re.search(r"http://localhost:(\d+)", rad)))
+        socket.create_connection(("127.0.0.1", port), 5).close()
+        with self.assertRaises(OSError):  # en annan adress på samma dator: servern lyssnar inte på alla
+            socket.create_connection(("127.0.0.2", port), 2)
 
     def test_vakt(self):
         self.assertEqual(self.vakt("git commit -m x").returncode, 0)

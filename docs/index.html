@@ -180,12 +180,13 @@ footer{background:var(--grass);color:#fff;padding:28px max(5vw,18px)}footer a{co
 
 1. Läs README i det repot. Kontrollera att datorn har git, Python 3.10 eller senare med PyYAML, och Node.js. Saknas något: förklara med enkla ord vad jag ska ladda ner och från vilken officiell sida, och vänta på mig.
 2. Sätt upp ett nytt forskningsrepo i den här mappen enligt "Börja från början". Kör kontrollen och spara en första version med git, bara på den här datorn. Behöver git ett namn, så fråga mig.
-3. Säg till när allt är klart. Fråga inte om släkten än.</pre><button type="button">Kopiera</button></div>
+3. Säg till när allt är klart, och berätta att släktens webbplats byggs när jag har berättat om familjen. Fråga inte om släkten än.</pre><button type="button">Kopiera</button></div>
 <p>Claude frågar innan något ändras eller körs på datorn. Läs frågan och godkänn. Förstår du den inte, skriv ”förklara enklare”. När allt är klart startar du en <strong>ny session i samma mapp</strong>. Först då hittar Claude sina nya verktyg. Godkänn verktygen om du får frågan.</p></div></li>
 <li><div><h3>Berätta om släkten</h3><p>Trädet utgår från en person, som i systemet kallas <em>proband</em>. Det kan vara du själv eller någon annan. Skriv det du vet, i vilken ordning som helst:</p>
 <div class="kop"><p>Starta uppdraget för mig, Anna Berg. Jag är född 1990 i Skara. Fråga mig om resten, en fråga i taget och med enkla ord.</p><button type="button">Kopiera</button></div>
-<p>Byt ut uppgifterna mot dina egna. Claude frågar vidare om föräldrar och generationen före dem. Skriv alltid namn när du berättar om någon, inte bara släktskap, så blir det aldrig oklart vem du menar. ”Vet inte” är ett bra svar.</p></div></li>
-<li><div><h3>Ta första frågan</h3><p>Skriv <code>/forska</code>. Claude väljer den viktigaste frågan, letar, prövar och skriver ner. Be sedan: ”Visa sajten.”</p></div></li>
+<p>Byt ut uppgifterna mot dina egna. Claude frågar vidare om föräldrar och generationen före dem. Skriv alltid namn när du berättar om någon, inte bara släktskap, så blir det aldrig oklart vem du menar. ”Vet inte” är ett bra svar.</p>
+<p><strong>Sedan får du din webbplats.</strong> Claude bygger den direkt av det du har berättat och ger dig en länk, <code>http://localhost:8000</code>. Den fungerar bara på din dator, medan Claude är igång. Får du ingen länk skriver du ”Visa sajten”.</p></div></li>
+<li><div><h3>Ta första frågan</h3><p>Skriv <code>/forska</code>. Claude väljer den viktigaste frågan, letar, prövar och skriver ner. Webbplatsen byggs om varje gång. Ladda om sidan för att se vad som är nytt.</p></div></li>
 </ol>
 </div></section>
 
@@ -277,6 +278,7 @@ footer{background:var(--grass);color:#fff;padding:28px max(5vw,18px)}footer a{co
 <details><summary>Claude hittar ingenting</summary><p>Det är vanligt. Register saknas för många län, och stavningen varierade. Pröva grannförsamlingen, ett syskon eller en annan gren. Det som inte gav något sparas, så att du slipper leta där igen.</p></details>
 <details><summary>Något blev fel i trädet</summary><p>Skriv vad som är fel och hur du vet det: ”Det är fel Elin Berg, vår dog 1968.” Du kan också skriva: ”Ångra det du gjorde sist.”</p></details>
 <details><summary>Hur fortsätter jag en annan dag?</summary><p>Öppna samma mapp, starta en ny session och skriv: ”Var var vi? Sammanfatta enkelt och föreslå nästa fråga.”</p></details>
+<details><summary>Webbplatsen går inte att öppna, eller trädet är tomt</summary><p>Länken fungerar bara medan Claude har webbplatsen igång. Skriv: ”Visa sajten.” Öppna inte filerna i mappen <code>_site</code> genom att dubbelklicka, då blir trädet tomt.</p></details>
 <details><summary>Hur säkerhetskopierar jag?</summary><p>Kopiera hela mappen till en USB-disk då och då, och behåll originalfotona på ett ställe till. Vill du ha kopian på nätet kan Claude hjälpa dig med ett <em>privat</em> repo på GitHub.</p></details>
 <details id="windows"><summary>Jag har Windows</summary><p>Guiden är inte provad på Windows. Systemet använder länkar mellan mappar som Windows stänger av från början. Slå på Utvecklarläge i Windows inställningar och installera Git för Windows från <a href="https://git-scm.com">git-scm.com</a> före steg 4. Lägg till i texten du klistrar in: ”Jag har Windows. Slå på core.symlinks innan du hämtar systemet, och kontrollera att länkarna och kommandot python3 fungerar.”</p></details>
 </div></div></section>

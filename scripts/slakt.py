@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import datetime as _dt
+import difflib
 import html
 import pathlib
 import re
+import unicodedata
 
 import yaml
 
@@ -35,6 +37,14 @@ GRENAR = ("farfar", "farmor", "morfar", "mormor")
 FAKTA = ("fodd", "dod", "begravd")
 # Listor av daterade uppgifter. bostad/yrke/ekonomi/utbildning bildar personens livshistoria.
 LISTOR = ("vigsel", "sambo", "bostad", "yrke", "ekonomi", "utbildning")
+# Fälten en personfil får ha. Andra ger en varning, eftersom de annars tyst utelämnas från trädet och sajten.
+PERSONFALT = {"id", "namn", "kon", "tilltal", "kortnamn", "fodd_namn", "andra_namn", "levande", "platshallare", "stamfader", "proband",
+              "foraldrar", *FAKTA, *LISTOR, "ort", "anteckning", "kallor"}
+_GEMENSAMT = {"datum", "kalla", "konfidens", "anm"}
+FAKTAFALT = {"foraldrar": {"far", "mor"}, "fodd": {"ort", "forsamling"}, "dod": {"ort", "forsamling"}, "begravd": {"ort", "forsamling"},
+             "vigsel": {"med", "ort", "forsamling"}, "sambo": {"med", "ort", "forsamling"},
+             "bostad": {"adress", "forsamling", "ort"}, "yrke": {"titel", "arbetsgivare", "ort", "forsamling"},
+             "ekonomi": {"inkomst", "formogenhet", "ort", "forsamling"}, "utbildning": {"titel", "ort", "forsamling"}}
 PRECISION = ("exakt", "by", "ort", "socken", "osäker")  # hur noga en plats i platser.yaml är utpekad
 LEVANDE_GRANS_AR = 100  # okänd status + född inom så många år => behandla som levande
 GREN_BAS = {"stam": "Proband och föräldrar", "farfar": "Farfars gren", "farmor": "Farmors gren",
@@ -437,6 +447,18 @@ def gedcom_datum(datum) -> str:
 
 
 # ---------------------------------------------------------------- validering
+def okanda_falt(var: str, poster: dict, kanda: set) -> list[str]:
+    """En varning per fält som systemet inte känner till, med det fält som troligen avsågs."""
+    ut = []
+    for k in poster:
+        if k in kanda or str(k).startswith("_"):
+            continue
+        ren = unicodedata.normalize("NFKD", str(k).lower()).encode("ascii", "ignore").decode()
+        nara = difflib.get_close_matches(ren, sorted(kanda), 1, 0.7)
+        ut.append(f"{var}: okänt fält '{k}', visas inte" + (f" – menas '{nara[0]}'?" if nara else ""))
+    return ut
+
+
 def validera(s: Slakt) -> tuple[list[str], list[str]]:
     fel, varn = [], []
     P = s.personer
@@ -460,6 +482,7 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
             fel.append(f"{pid}: saknar namn")
         if "stamfader" in p and not (isinstance(p["stamfader"], str) and p["stamfader"].strip()):
             fel.append(f"{pid}: stamfader ska vara släktens namn, t.ex. stamfader: Berg")
+        varn += okanda_falt(pid, p, PERSONFALT)
         f = p.get("foraldrar") or {}
         for roll, kon in (("far", "M"), ("mor", "F")):
             x = f.get(roll)
@@ -493,6 +516,7 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
             if not isinstance(fakt, dict):
                 fel.append(f"{pid}.{namn}: ska vara en mappning")
                 continue
+            varn += okanda_falt(f"{pid}.{namn}", fakt, _GEMENSAMT | FAKTAFALT[namn.split("[")[0]])
             tomma = [k for k, v in fakt.items() if v is None]
             if tomma:
                 fel.append(f"{pid}.{namn}: fält utan värde ({', '.join(map(str, tomma))}) – troligen ett kommatecken "
