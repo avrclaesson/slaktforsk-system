@@ -177,7 +177,7 @@ def sida(titel: str, innehall: str, aktiv: str, djup: int = 0, publik: bool = Fa
 {innehall}
 </main>
 <footer class="sidfot">Byggd {dt.date.today().isoformat()} från data/ i repot.
-{'Levande personer visas inte i den här versionen.' if publik else ''}</footer>
+{'Levande personer är dolda så långt det går automatiskt.' if publik else ''}</footer>
 </body>
 </html>
 """

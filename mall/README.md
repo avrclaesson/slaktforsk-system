@@ -55,4 +55,5 @@ git commit -am "Uppdatera system"
 
 `python3 system/scripts/bygg.py --publik` bygger en version utan levande personer, frågor och logg.
 GitHub-workflowen `Sajt` validerar varje push och kan publicera den publika versionen till GitHub
-Pages (Actions → Sajt → Run workflow → publicera). Publicera bara med uppdragsgivarens samtycke.
+Pages (Actions → Sajt → Run workflow → publicera). Publicering ingår inte i systemet: den som publicerar ansvarar
+själv för innehållet, särskilt om levande. Versionen döljer det som går automatiskt, men inte allt.
