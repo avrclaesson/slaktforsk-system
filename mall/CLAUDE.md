@@ -21,8 +21,10 @@ post i `research/logg.md`.
 - `data/personer/<id>.yaml` – en fil per person. **Enda sanningskällan.** Relation, gren och
   generation räknas ut automatiskt från `foraldrar`; skriv dem inte för hand.
 - `data/platser.yaml` – orternas koordinater för kartan. `data/handelser.yaml` – händelser i kartans film.
-- `data/artiklar/<id>.md` – artiklar med bilder om släkter och ämnen (valfritt).
+- `data/film.yaml` – filmens kapitel. `data/bilder.yaml` – bildregister. `data/artiklar/<id>.md` – artiklar med
+  bilder om släkter och ämnen (alla tre valfria).
 - `data/kallor.yaml` – källregister. `data/fragor.yaml` – öppna frågor, nästa steg och döda spår.
+  `data/granskat.yaml` – när varje fråga senast jämfördes med personfilerna. Skrivs av `granska.py`.
 - `grenar/<gren>/` – **en mapp per gren, en agent per mapp** (se nedan). `research/logg.md` – gemensam
   logg för pass som rör hela trädet eller flera grenar.
 - `bilder/` – foton av personer. `arkiv/` – orörda originalfiler från tidigare arbete. Ändra aldrig.
@@ -31,7 +33,7 @@ post i `research/logg.md`.
 
 ## Grenar – mappen är agenten
 Roten är dispatcher. Forskning om en gren görs *i* grenens mapp, som har:
-`CLAUDE.md` (specialistkontext: personer, arkiv, fallgropar, lärdomar), `LAGE.md` (nuläget – skrivs
+`CLAUDE.md` (specialistkontext: arkiv, fallgropar, lärdomar), `LAGE.md` (kort nuläge – skrivs
 om efter varje pass), `logg.md` (grenens logg, nyaste först) och `bilagor/` (skärmdumpar).
 
 Mappnamnet är `grenar/<gren>-<efternamn>/` enligt `grenar` i `data/projekt.yaml` (t.ex.
@@ -49,7 +51,10 @@ lärdomar om källorna under "Lärdomar" i grenens `CLAUDE.md`.
 - Släktens minne är en ledtråd. Vid avvikelse gäller källans version; släktens noteras i `anteckning`.
 - Levande personer: aldrig adresser, telefonnummer eller personnummer. Den publika sajten
   (`--publik`) döljer levande och de med okänd status födda de senaste 100 åren.
-- Efter varje ändring i `data/`: kör `python3 system/scripts/kontrollera.py` (0 fel) och logga i
+- Skriv varje uppgift på ett ställe. Fakta om personer står i personfilen, öppna frågor och nästa steg i
+  `data/fragor.yaml`. Grenens lista skrivs ut av `gren.py`; kopiera den aldrig till `LAGE.md` eller `CLAUDE.md`.
+- Efter varje ändring i `data/`: kör `python3 system/scripts/kontrollera.py` (0 fel och 0 inaktuella,
+  annars stoppas committen) och logga i
   grenens `logg.md` (eller `research/logg.md` om ändringen rör flera grenar).
 - Ett repo per uppdrag. För aldrig in personer, källor eller anteckningar från ett annat
   uppdrag, även om släkterna möts. Notera i så fall bara att en koppling finns.
@@ -57,7 +62,10 @@ lärdomar om källorna under "Lärdomar" i grenens `CLAUDE.md`.
 
 ## Kommandon (från repots rot)
 ```bash
-python3 system/scripts/kontrollera.py          # validera
+python3 system/scripts/kontrollera.py          # validera, och leta inaktuell text
+python3 system/scripts/granska.py              # öppna frågor som kan ha blivit besvarade
+python3 system/scripts/gren.py                 # öppna frågor per gren
+python3 system/scripts/gren.py morfar          # en grens anor, frågor och nästa steg
 python3 system/scripts/bygg.py                 # bygg fullständig sajt till _site/
 python3 system/scripts/bygg.py --publik        # bygg publik version
 python3 system/scripts/bygg.py --serva         # bygg och servera på http://localhost:8000

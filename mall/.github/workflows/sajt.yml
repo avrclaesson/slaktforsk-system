@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pyyaml
-      - run: python3 system/scripts/kontrollera.py
+      - run: python3 system/scripts/kontrollera.py --strikt
       - run: python3 system/scripts/bygg.py --publik
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'workflow_dispatch' && inputs.publicera

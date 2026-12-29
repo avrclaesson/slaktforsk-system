@@ -9,7 +9,8 @@ tornedalska källor. Du får en fråga, kända uppgifter och en lista över reda
 
 Du får en **grenmapp** (`grenar/<gren>/`). Läs i den ordningen:
 0. `data/projekt.yaml` – vem uppdraget gäller,
-1. grenens `CLAUDE.md` – personer, arkiv, fallgropar och lärdomar för just den här grenen,
+1. grenens `CLAUDE.md` – arkiv, fallgropar och lärdomar för just den här grenen. Personer och öppna frågor får du i
+   uppdraget; annars står de i `data/personer/` och `data/fragor.yaml`,
 2. grenens `LAGE.md` och `logg.md` – nuläget och vad som redan prövats,
 3. `.claude/skills/slaktforskning/referens/metod.md`, `sajter.md` och `webblasare.md`.
 
