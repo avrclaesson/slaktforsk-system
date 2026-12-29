@@ -1,7 +1,8 @@
 # slaktforsk-system
 
 Gemensamt system för släktforskning med Claude Code: datamodell, validering, sajtbygge med
-interaktivt släktträd, forskningsagenter och arbetsmetod. Varje forskningsuppdrag – en person och
+interaktivt släktträd, forskningsagenter och arbetsmetod. Resultatet är en egen webbplats
+om släkten, som byggs från början och visas på användarens dator. Varje forskningsuppdrag – en person och
 hennes eller hans anor – har ett eget repo, och det här repot ligger i det som git-submodul i `system/`.
 
 ```
@@ -26,7 +27,8 @@ python3 system/scripts/kontrollera.py
 ```
 
 Öppna sedan mappen i Claude Code och skriv till exempel "starta uppdraget för Anna Andersson".
-Claude frågar efter det du vet om personen och familjen, och fyller i `data/`. Skriv sedan
+Claude frågar efter det du vet om personen och familjen, fyller i `data/`, bygger en webbplats med träd, karta och
+källor och ger dig länken (`http://localhost:8000`, bara på din dator). Du behöver inte be om den. Skriv sedan
 `/forska` för att ta nästa forskningsfråga. Se `mall/README.md` för hur ett forskningsrepo används.
 
 På Windows kräver länkarna till skills och agenter att symboliska länkar är påslagna i git

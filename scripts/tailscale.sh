@@ -59,7 +59,7 @@ start() {
   fi
 
   cd "$REPO"
-  python3 scripts/kontrollera.py
+  python3 "$SYS/scripts/kontrollera.py"
   python3 "$SYS/scripts/bygg.py"   # fullständig version – bara för tailnet
 
   stoppa_lokal_server

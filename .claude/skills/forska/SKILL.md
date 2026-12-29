@@ -73,5 +73,6 @@ Rör ett gemensamt pass en gren ska även den grenens `LAGE.md` skrivas om. Logg
 ## 7. Avsluta
 - Committa med ett svenskt meddelande som säger vad som hittades ("Farmors gren: Annas far
   identifierad som ...", "Morfars gren: Pers födelse bekräftad i Vimmerby C:6").
+- Visa sajten och ge länken utan att bli ombedd, se steg 7 i "Arbetsgång för ett fynd" i skillen `slaktforskning`.
 - Rapportera: vad som hittades och med vilken konfidens, vad som inte gav något, och vad som
   kräver användaren (CAPTCHA, inloggning, skärmdump, fråga släkten).

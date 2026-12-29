@@ -3,7 +3,9 @@
 
   python3 scripts/bygg.py            # fullständig version (privat bruk)
   python3 scripts/bygg.py --publik   # döljer levande personer, frågor och logg
-  python3 scripts/bygg.py --serva    # bygg och starta en lokal server på :8000
+  python3 scripts/bygg.py --serva    # bygg och visa sajten på http://localhost:8000, bara på den här datorn
+
+--serva körs tills den stoppas. Medan den är igång räcker det att bygga om i ett annat kommando och ladda om sidan.
 """
 from __future__ import annotations
 
@@ -1190,18 +1192,26 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--publik", action="store_true", help="dölj levande personer, frågor och logg")
-    ap.add_argument("--serva", action="store_true", help="starta lokal server på port 8000 efter bygget")
+    ap.add_argument("--serva", action="store_true", help="visa sajten på http://localhost:8000 efter bygget (nästa lediga port om den är upptagen)")
     a = ap.parse_args()
     fel, _ = validera(Slakt())
     if fel:
         print("\n".join("FEL: " + f for f in fel))
-        raise SystemExit("Avbryter: rätta felen (python3 scripts/kontrollera.py).")
+        raise SystemExit("Avbryter: rätta felen (python3 system/scripts/kontrollera.py).")
     Bygg(a.publik).skriv()
     if a.serva:
         import functools, http.server
         h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(UT))
-        print("Öppna http://localhost:8000")
-        http.server.ThreadingHTTPServer(("", 8000), h).serve_forever()
+        for port in range(8000, 8011):
+            try:
+                server = http.server.ThreadingHTTPServer(("127.0.0.1", port), h)  # nås bara från den här datorn
+                break
+            except OSError:
+                continue
+        else:
+            raise SystemExit("Portarna 8000–8010 är upptagna. Sajten är byggd men visas inte: stoppa en server som redan körs.")
+        print(f"Öppna http://localhost:{port}", flush=True)
+        server.serve_forever()
 
 
 if __name__ == "__main__":

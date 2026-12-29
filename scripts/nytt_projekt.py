@@ -59,6 +59,7 @@ def main():
     print("\nKlart. Kör: python3 system/scripts/kontrollera.py")
     if not a.lankar:
         print("Öppna sedan repot i Claude Code och skriv: starta uppdraget för <namn>")
+        print("Claude bygger då en egen webbplats om släkten och ger dig länken.")
 
 
 if __name__ == "__main__":

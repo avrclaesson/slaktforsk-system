@@ -16,6 +16,20 @@ probanden känner till, vem som är uppdragsgivare och om de samtycker till publ
 första frågorna i `data/fragor.yaml`, döp om grenmapparna efter efternamnen och skriv en första
 post i `research/logg.md`.
 
+Avsluta uppstarten med att visa sajten (se nedan), utan att användaren ber om det, även om trädet bara har några få personer.
+
+## Sajten – visa den utan att bli ombedd
+Resultatet av arbetet är en webbplats med träd, karta, personer och källor. Användaren kanske inte vet att den finns, så
+berätta det och ge länken när uppdraget startas, efter varje pass som ändrat `data/` och när någon säger "visa sajten".
+1. Kör `python3 system/scripts/bygg.py --serva` **i bakgrunden** (kommandot avslutas inte av sig självt).
+2. Läs adressen i utskriften, normalt `http://localhost:8000`, och skriv den som en länk med en mening om vad som är nytt.
+3. Är den redan igång i den här sessionen: kör bara `python3 system/scripts/bygg.py` och be användaren ladda om sidan.
+
+- Sajten ligger på användarens dator och nås bara därifrån. Länken slutar fungera när sessionen stängs; starta den igen nästa gång.
+- Öppna inte `_site/index.html` som fil, och be inte användaren göra det: då blir trädet och kartan tomma.
+- Gör ingen artefakt och lägg inte ut sajten på nätet om inte användaren ber om det.
+- I en molnsession når användaren inte localhost. Säg det och föreslå att mappen öppnas i Claude på den egna datorn.
+
 ## Karta
 - `data/projekt.yaml` – uppdragets titel, beskrivning, grennamn och särskilda källor.
 - `data/personer/<id>.yaml` – en fil per person. **Enda sanningskällan.** Relation, gren och
@@ -68,7 +82,7 @@ python3 system/scripts/gren.py                 # öppna frågor per gren
 python3 system/scripts/gren.py morfar          # en grens anor, frågor och nästa steg
 python3 system/scripts/bygg.py                 # bygg fullständig sajt till _site/
 python3 system/scripts/bygg.py --publik        # bygg publik version
-python3 system/scripts/bygg.py --serva         # bygg och servera på http://localhost:8000
+python3 system/scripts/bygg.py --serva         # bygg och visa på http://localhost:8000 (kör i bakgrunden)
 python3 system/scripts/kpi.py 5700 1930        # räkna om ett belopp till dagens penningvärde
 system/scripts/tailscale.sh start              # servera privat i ditt tailnet (stop för att sluta)
 git submodule update --remote system           # hämta senaste versionen av verktygen
