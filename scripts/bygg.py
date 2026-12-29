@@ -23,6 +23,10 @@ from slakt import (ARTIKELMARKOR, GREN_MAPP, GRENAR, LISTOR, ROT, SYSTEM, Slakt,
 import kpi
 
 UT = ROT / "_site"
+PERSONNUMMER = re.compile(r"(?<![\w-])((?:19|20)?\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))[-+]\d{4}(?![\w-])")
+# svenskt nummer: mobil, riktnummer med bindestreck, +46, eller ett nummer som börjar på 0 efter "tel". Äldre korta nummer räknas inte
+TELEFON = re.compile(r"(?<![\w/.:-])(?:07\d[- ]?\d[\d ]{5,9}\d|0\d{1,3}-\d[\d ]{3,9}\d|\+46[\d ()-]{7,15}\d)(?![\w-])"
+                     r"|(?<=tel)(?:\.|efon(?:nummer)?|nr)?:? ?0\d[\d -]{5,12}\d(?![\w-])", re.I)
 E = html.escape
 PROJEKT = las_projekt()
 
@@ -141,6 +145,7 @@ MENY = [("index.html", "Träd"), ("karta.html", "Karta"), ("artiklar/index.html"
 def sida(titel: str, innehall: str, aktiv: str, djup: int = 0, publik: bool = False,
          bred: bool = False, huvud: str = "") -> str:
     up = "../" * djup
+    sajt = SAJT_TITEL
     meny = []
     for href, namn in MENY:
         if publik and href in ("fragor.html", "grenar.html", "logg.html"):
@@ -158,14 +163,14 @@ def sida(titel: str, innehall: str, aktiv: str, djup: int = 0, publik: bool = Fa
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex, nofollow">
-<title>{E(titel)} – {SAJT_TITEL}</title>
+<title>{E(titel)} – {sajt}</title>
 <meta name="claude:search" content="Släktforskningssajt med ett interaktivt släktträd i fyra grenar, en karta med tidslinje över släktens platser, en sida per person med källor och säkerhetsgrad, öppna forskningsfrågor, källförteckning och forskningslogg. Ett anträd och dataregister för genealogi.">
 <link rel="stylesheet" href="{up}assets/stil.css">
 {huvud}
 </head>
 <body>
 <header class="sidhuvud">
-  <a class="titel" href="{up}index.html">{SAJT_TITEL}</a>
+  <a class="titel" href="{up}index.html">{sajt}</a>
   <nav aria-label="Huvudmeny"><ul>{''.join(meny)}</ul></nav>
 </header>
 <main{' class="bred"' if bred else ''}>
@@ -193,7 +198,11 @@ class Bygg:
         self.dold = {pid for pid, p in self.P.items() if publik and self.s.ar_levande(p)}
         global SAJT_TITEL, BESKRIVNING
         SAJT_TITEL, BESKRIVNING = rubriker(publik, bool(self.dold))
-        self.bilder = {}
+        # dolda personers id kan innehålla namnet, så i publicerade filer får de ett löpnummer
+        self.pubid = {pid: pid for pid in self.P} | {pid: f"levande-{i + 1}" for i, pid in enumerate(sorted(self.dold))}
+        self.bilder, self.okopplade = {}, []
+        nycklar = {pid: {pid, slug(p["namn"])} for pid, p in self.P.items()}
+        kanda = set().union(*nycklar.values())
         self.kpi = kpi.las()
         # bilder i registret (data/bilder.yaml); bilder med en dold person tas inte med
         self.register = [b for b in self.s.bilder if not self.dold & set(b.get("personer") or [])]
@@ -210,8 +219,14 @@ class Bygg:
         if bdir.exists():
             for f in sorted(bdir.iterdir()):
                 if f.name not in registrerade and f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
-                    stam = re.sub(r"[-_]?\d+$", "", f.stem.lower())
-                    self.bilder.setdefault(stam, []).append(f.name)
+                    # "Anna Berg.jpg" räknas som anna-berg. anna-2.jpg hör till anna, men anna_1990.jpg till anna_1990 om hen finns
+                    hela = [f.stem.lower(), slug(f.stem)]
+                    utan = [re.sub(r"[-_ ]?\d+$", "", x) for x in hela]
+                    self.bilder.setdefault(next((x for x in hela + utan if x in kanda), utan[1]), []).append(f.name)
+        if publik:  # bara foton som säkert hör till en synlig person, aldrig okopplade
+            dolda = set().union(*(nycklar[x] for x in self.dold))
+            self.okopplade = sorted(n for k, v in self.bilder.items() if k not in kanda for n in v)
+            self.bilder = {k: v for k, v in self.bilder.items() if k in kanda - dolda}
 
     # -------------------------------------------------------- hjälp
     def namn(self, pid):
@@ -256,7 +271,7 @@ class Bygg:
         return f"{b or '?'}–{d or ''}"
 
     def foton(self, p):
-        return self.bilder.get(slug(p["namn"]), []) + self.bilder.get(p["id"], [])
+        return list(dict.fromkeys(self.bilder.get(slug(p["namn"]), []) + self.bilder.get(p["id"], [])))
 
     @staticmethod
     def bildtid(b):
@@ -447,7 +462,7 @@ Färgen visar vilken gren bilden hör till, och namnen leder till personernas si
             dold = pid in self.dold
             fr = [] if self.publik else [{"id": f["id"], "fraga": f["fraga"]} for f in self.s.fragor_for(pid)]
             ut.append({
-                "id": pid, "kon": p["kon"],
+                "id": self.pubid[pid], "kon": p["kon"],
                 "namn": "Levande person" if dold else self.s.visningsnamn(p),
                 "namn_html": "Levande person" if dold else self.s.visningsnamn_html(p),
                 "relation": p["_relation"], "gren": p["_gren"],
@@ -459,13 +474,13 @@ Färgen visar vilken gren bilden hör till, och namnen leder till personernas si
                 "konfidens": "" if dold else self.s.konfidens(p),
                 "platshallare": bool(p.get("platshallare")),
                 "stamfader": "" if dold else self.s.stamtext(p),
-                "vagar": self.s.vagar(p), "delar": self.s.delar_linjer(p),
+                "vagar": [[self.pubid[x] for x in v] for v in self.s.vagar(p)], "delar": self.s.delar_linjer(p),
                 "sammanfattning": "" if dold else (p.get("anteckning") or "").strip().split("\n")[0],
                 "tilltal": "" if dold else p.get("tilltal", ""),
                 "fodd_namn": "" if dold else p.get("fodd_namn", ""),
                 "begravd": "" if dold else " ".join(x for x in [visa_datum((p.get("begravd") or {}).get("datum")),
                                                                  (p.get("begravd") or {}).get("ort", "")] if x),
-                "vigsel": [] if dold else [{"datum": visa_datum(v.get("datum")), "med": v.get("med", "")}
+                "vigsel": [] if dold else [{"datum": visa_datum(v.get("datum")), "med": self.pubid.get(v.get("med"), "")}
                                            for v in p.get("vigsel") or []],
                 "liv": [] if dold else [{"ar": visa_datum(f.get("datum")), "typ": r, "text": v,
                                          "konfidens": f.get("konfidens", "")}
@@ -473,8 +488,8 @@ Färgen visar vilken gren bilden hör till, och namnen leder till personernas si
                 "fragor": fr,
                 "kallor": [] if dold else sorted(self.kallor_for(p)),
                 "sida": "" if dold else f"personer/{pid}.html",
-                "foraldrar": self.s.foraldrar(pid),
-                "barn": p["_barn"], "partner": p["_partner"],
+                "foraldrar": [self.pubid[x] for x in self.s.foraldrar(pid)],
+                "barn": [self.pubid[x] for x in p["_barn"]], "partner": [self.pubid[x] for x in p["_partner"]],
                 "sortering": self.sortering(p)[0] * 1000 + self.sortering(p)[1],
             })
         start = self.s.proband
@@ -487,7 +502,7 @@ Färgen visar vilken gren bilden hör till, och namnen leder till personernas si
                    "typ": KTYP.get(kk.get("typ"), kk.get("typ", "")), "url": kk.get("url", ""), "antal": len(antal[k])}
                   for k, kk in self.s.kallor.items() if antal[k]]
         kallor.sort(key=lambda k: (-k["antal"], k["kort"]))
-        return {"start": start, "personer": ut, "kallor": kallor}
+        return {"start": self.pubid.get(start), "personer": ut, "kallor": kallor}
 
     # -------------------------------------------------------- karta.json
     def uppskattade_ar(self):
@@ -930,7 +945,12 @@ Datafil: <code>data/fragor.yaml</code>.</p>"""]
 <ol class="storkallor">{"".join(li)}</ol>
 <h2>Alla källor</h2>"""
         rader = []
-        for k, kk in self.s.kallor.items():
+        # en källa som bara gäller dolda personer kan namnge dem i titel eller referens. Källor till det som visas måste
+        # finnas kvar, eftersom sidorna länkar hit
+        visas = {k for b in self.register for k in b.get("kalla") or []} | {k for a in self.s.artiklar for k in a["fotnoter"]}
+        visas |= {k for h in self.s.handelser if not self.dold & set(h.get("personer") or []) for k in h.get("kalla") or []}
+        kallor = {k: kk for k, kk in self.s.kallor.items() if citerad[k] or k in visas or not self.publik}
+        for k, kk in kallor.items():
             titel = f'<a href="{E(kk["url"])}" rel="noopener">{E(kk["titel"])}</a>' if kk.get("url") else E(kk["titel"])
             info = " ".join(E(x) for x in [kk.get("referens", ""), kk.get("anm", "")] if x)
             pers = ", ".join(self.lank(x, 0) for x in sorted(citerad[k]))
@@ -942,7 +962,7 @@ Datafil: <code>data/fragor.yaml</code>.</p>"""]
 släktens minne är ledtrådar tills de stämts mot kyrkböcker.</p>
 {topp}
 <div class="tabell" tabindex="0" role="region" aria-labelledby="kallor-rubrik"><table>
-<caption id="kallor-rubrik">{len(self.s.kallor)} källor</caption>
+<caption id="kallor-rubrik">{len(kallor)} källor</caption>
 <thead><tr><th scope="col">Källa</th><th scope="col">Typ</th><th scope="col">Anmärkning</th><th scope="col">Används för</th></tr></thead>
 <tbody>{''.join(rader)}</tbody></table></div>"""
         return sida("Källor", inner, "kallor.html", 0, self.publik)
@@ -1125,6 +1145,30 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
         synliga = {o for pid, p in self.P.items() if pid not in self.dold for o in p["namn"].split() + [forsta(p)]}
         return self._namn_i_sajten([(pid, forsta(self.P[pid])) for pid in sorted(self.dold) if forsta(self.P[pid]) not in synliga], "s?")
 
+    def kontaktuppgifter(self) -> list[str]:
+        """Personnummer och telefonnummer i den byggda sajten. Personnummer för en avliden som visas får stå kvar."""
+        doda = {re.sub(r"\D", "", str((p.get("fodd") or {}).get("datum"))) for pid, p in self.P.items() if pid not in self.dold}
+        ut = {}
+        for f in sorted(UT.rglob("*")):
+            if f.suffix not in (".html", ".json", ".ged") or "assets" in f.parts:
+                continue
+            text = html.unescape(re.sub(r"<[^>]+>|https?://\S+", " ", f.read_text(encoding="utf-8")))
+            hittat = [m.group() for m in PERSONNUMMER.finditer(text) if not any(
+                len(d) == 8 and (d == m.group(1) or d[2:] == m.group(1)) for d in doda)]
+            hittat += [m.group().strip() for m in TELEFON.finditer(text) if 7 <= len(re.sub(r"\D", "", m.group())) <= 13]
+            for x in hittat:
+                ut.setdefault(x, set()).add(str(f.relative_to(UT)))
+        return [f"{x} i {', '.join(sorted(filer)[:5])}" for x, filer in ut.items()]
+
+    def las_igenom(self) -> list[str]:
+        """Sådant som ett skript inte kan avgöra och som någon behöver titta på före publicering."""
+        ut = [f"{pid} har levande: false men ingen dödsuppgift och visas" for pid in self.s.dod_utan_belagg() if pid not in self.dold]
+        ut += [f"bilden {b['id']} ({b['titel']}) saknar personer: syns någon levande?" for b in self.register
+               if b.get("fil") and not b.get("personer") and not b.get("url")]
+        if self.okopplade:
+            ut.append(f"foton som inte kom med, eftersom filnamnet inte hör till någon person: {', '.join(self.okopplade)}")
+        return ut
+
     def _namn_i_sajten(self, sok, andelse="") -> list[str]:
         ut = {}
         for f in sorted(UT.rglob("*")):
@@ -1147,11 +1191,10 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
             if f.is_file():
                 shutil.copy(f, UT / "assets" / "vendor" / f.name)
         if (ROT / "bilder").exists():
-            dolda_slug = {slug(self.P[x]["namn"]) for x in self.dold} | self.dold
+            visas = {n for namn in self.bilder.values() for n in namn} | {b["fil"] for b in self.register if b.get("fil")}
             (UT / "bilder").mkdir()
             for f in (ROT / "bilder").iterdir():
-                if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") and f.name not in self.dolda_filer and \
-                        re.sub(r"[-_]?\d+$", "", f.stem.lower()) not in dolda_slug:
+                if f.name in visas:
                     shutil.copy(f, UT / "bilder" / f.name)
         w = lambda namn, txt: (UT / namn).write_text(txt, encoding="utf-8")
         w("index.html", self.index())
@@ -1183,10 +1226,18 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
             shutil.rmtree(UT)
             print("\n".join("LEVANDE NAMNGES: " + l for l in lackor), file=sys.stderr)
             raise SystemExit("Den publika versionen togs bort. Ta bort namnen ur texterna ovan, eller rätta `levande` i personfilen.")
+        if self.publik and (nummer := self.kontaktuppgifter()):
+            shutil.rmtree(UT)
+            print("\n".join("PERSONNUMMER ELLER TELEFONNUMMER: " + l for l in nummer), file=sys.stderr)
+            raise SystemExit("Den publika versionen togs bort. Ta bort numren ur texterna i data/ och bygg igen.")
         for l in self.fornamn():
             print("FÖRNAMN PÅ LEVANDE, läs igenom före publicering: " + l)
+        for l in self.las_igenom() if self.publik else []:
+            print("LÄS IGENOM före publicering: " + l)
         print(f"Byggde {UT.relative_to(ROT)}/ ({'publik' if self.publik else 'fullständig'} version): "
               f"{len(self.P) - len(self.dold)} personsidor, {len(self.dold)} dolda levande.")
+        if self.publik and not PROJEKT.get("publik_titel"):
+            print("Den publika sajten heter bara 'Släktforskning'. Sätt publik_titel i data/projekt.yaml för en egen rubrik.")
 
 
 def main():

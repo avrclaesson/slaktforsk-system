@@ -88,7 +88,7 @@ Skripten hittar forskningsrepot själva: mappen ovanför `system/`, eller `SLAKT
 
 ```bash
 python3 scripts/kontrollera.py --strikt && python3 scripts/bygg.py   # testar mot mall/
-python3 tests/test_kontroll.py
+python3 -m unittest discover tests
 ```
 
 Ändringar här når forskningsrepona när de kör `git submodule update --remote system` och committar.

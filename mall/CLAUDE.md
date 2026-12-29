@@ -64,7 +64,8 @@ lärdomar om källorna under "Lärdomar" i grenens `CLAUDE.md`.
   `bekräftad` kräver primär- eller registerkälla. Andras träd och släktböcker är `att verifiera`.
 - Släktens minne är en ledtråd. Vid avvikelse gäller källans version; släktens noteras i `anteckning`.
 - Levande personer: aldrig adresser, telefonnummer eller personnummer. Den publika sajten
-  (`--publik`) döljer levande och de med okänd status födda de senaste 100 åren.
+  (`--publik`) döljer levande och de med okänd status födda de senaste 100 åren. Gå igenom "Före publicering" i skillen
+  `slaktforskning` innan den läggs ut.
 - Skriv varje uppgift på ett ställe. Fakta om personer står i personfilen, öppna frågor och nästa steg i
   `data/fragor.yaml`. Grenens lista skrivs ut av `gren.py`; kopiera den aldrig till `LAGE.md` eller `CLAUDE.md`.
 - Efter varje ändring i `data/`: kör `python3 system/scripts/kontrollera.py` (0 fel och 0 inaktuella,
