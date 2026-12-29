@@ -76,6 +76,13 @@ flytta först det som saknas i `data/fragor.yaml` dit.
 Vakten slås på genom att kopiera `hooks` från `system/mall/.claude/settings.json` till repots `.claude/settings.json`, och
 `--strikt` i `.github/workflows/sajt.yml`. Läs sedan frågorna mot personfilerna och kör `granska.py --klar alla` en gång.
 
+## Omfattning och ansvar
+
+Systemet är två saker: ett sätt att släktforska med Claude, och en webbplats om släkten på användarens egen dator. Att lägga ut
+webbplatsen på nätet ingår inte. `bygg.py --publik` är ett hjälpmedel som döljer levande personer så långt det går automatiskt. Det är
+ingen garanti och gör inte sajten förenlig med dataskyddsreglerna. Den som publicerar eller delar ansvarar själv för innehållet,
+för samtycke och för rätten till bilderna.
+
 ## Licens och förväntningar
 
 MIT, se `LICENSE`. Biblioteken i `vendor/` har egna licenser, se `vendor/README.md`. Systemet är gjort för svenska källor, med extra
