@@ -239,7 +239,7 @@ footer{background:var(--grass);color:#fff;padding:28px max(5vw,18px)}footer a{co
 <div class="three">
 <div><h3>Skriv en artikel</h3><p>”Skriv en artikel om smeden Johan Andersson, för släktingar som aldrig har hört talas om honom. Använd bara det som finns i trädet och säg vad som är osäkert.” Artikeln får källor, bilder och länkar till trädet.</p></div>
 <div><h3>Lägg till bilder</h3><p>Dra in ett foto och berätta vem, var och ungefär när. Claude kan också leta i museernas fotosamlingar. Bilder med upphovsrätt länkas i stället för att kopieras.</p></div>
-<div><h3>Dela med släkten</h3><p>”Bygg den publika versionen.” Där är levande personer dolda, liksom frågor och logg. Läs igenom den, fråga släkten, och be sedan Claude om hjälp att lägga ut den.</p></div>
+<div><h3>Dela med släkten</h3><p>”Bygg den publika versionen.” Där är levande personer dolda, liksom frågor och logg, och bygget stoppas om en levande persons hela namn står kvar i någon text. Läs ändå igenom allt, fråga släkten, och be sedan Claude om hjälp att lägga ut sajten.</p></div>
 </div>
 <p>Vill du flytta till ett annat program finns länken <strong>GEDCOM</strong> på sidan med trädet. Det är ett format som MyHeritage, Ancestry och Gramps kan läsa. Filen i din egen version innehåller även levande personer, så dela den från den publika versionen.</p>
 </div></section>
@@ -248,7 +248,7 @@ footer{background:var(--grass);color:#fff;padding:28px max(5vw,18px)}footer a{co
 <h2>Under huven, för den nyfikne</h2>
 <p class="lead">Claude är hjärnan, men minns inte av sig själv från gång till gång. Systemet är minnet och arbetsreglerna: en mapp med textfiler på din dator.</p>
 <div class="sys">
-<div class="box"><h3>Där Claude letar</h3><ul><li><strong>Riksarkivets register</strong> via en direktkoppling (MCP). Födda, döda och vigda, men bara i vissa län.</li><li><strong>Webbläsaren</strong> för kyrkböcker, gravregister och Geneanet.</li><li><strong>Webbsök</strong> för böcker, tidningar och museer.</li></ul></div>
+<div class="box"><h3>Där Claude letar</h3><ul><li><strong>Riksarkivets register</strong> via en direktkoppling (MCP). Födda, döda och vigda, men bara i vissa län. Kopplingen är öppen för alla och ligger ibland nere.</li><li><strong>Webbläsaren</strong> för kyrkböcker, gravregister och Geneanet.</li><li><strong>Webbsök</strong> för böcker, tidningar och museer.</li></ul></div>
 <div class="pil">fynd</div>
 <div class="box"><h3>Claude</h3><ul><li><strong>Instruktioner</strong> (skills): hur man släktforskar, vad som räknas som bevis.</li><li><strong>Forskare</strong> letar.</li><li><strong>Granskare</strong> försöker motbevisa.</li><li><strong>/forska</strong> kör hela varvet.</li></ul></div>
 <div class="pil">skriver och läser</div>
@@ -273,6 +273,7 @@ footer{background:var(--grass);color:#fff;padding:28px max(5vw,18px)}footer a{co
 <details open><summary>Claude hittar inte /forska</summary><p>Starta en ny session och kontrollera att det är rätt mapp, den som har mapparna <code>data</code> och <code>system</code> i sig. Skriv annars: ”Kontrollera att länkarna till skills och agenter fungerar och laga dem.”</p></details>
 <details><summary>Claude säger att gränsen är nådd</summary><p>Kontot har ett tak för hur mycket man får använda under en period. Vänta tills den tid som visas. Arbetet i mappen finns kvar.</p></details>
 <details><summary>En sida är låst eller kräver inloggning</summary><p>Logga in själv i fönstret och skriv ”klart”. Går det inte, öppna sidan själv och dra in en skärmbild av <em>hela</em> posten.</p></details>
+<details><summary>Riksarkivets koppling svarar inte</summary><p>Den drivs som ett öppet försök och kan vara pausad i perioder. Det är inget fel på din dator. Skriv: ”Använd webbläsaren i stället.” Claude söker då på Riksarkivets vanliga webbplats, där du ibland får klicka i ”Jag är inte en robot”.</p></details>
 <details><summary>Claude hittar ingenting</summary><p>Det är vanligt. Register saknas för många län, och stavningen varierade. Pröva grannförsamlingen, ett syskon eller en annan gren. Det som inte gav något sparas, så att du slipper leta där igen.</p></details>
 <details><summary>Något blev fel i trädet</summary><p>Skriv vad som är fel och hur du vet det: ”Det är fel Elin Berg, vår dog 1968.” Du kan också skriva: ”Ångra det du gjorde sist.”</p></details>
 <details><summary>Hur fortsätter jag en annan dag?</summary><p>Öppna samma mapp, starta en ny session och skriv: ”Var var vi? Sammanfatta enkelt och föreslå nästa fråga.”</p></details>
@@ -280,7 +281,7 @@ footer{background:var(--grass);color:#fff;padding:28px max(5vw,18px)}footer a{co
 <details id="windows"><summary>Jag har Windows</summary><p>Guiden är inte provad på Windows. Systemet använder länkar mellan mappar som Windows stänger av från början. Slå på Utvecklarläge i Windows inställningar och installera Git för Windows från <a href="https://git-scm.com">git-scm.com</a> före steg 4. Lägg till i texten du klistrar in: ”Jag har Windows. Slå på core.symlinks innan du hämtar systemet, och kontrollera att länkarna och kommandot python3 fungerar.”</p></details>
 </div></div></section>
 </main>
-<footer><div class="in"><strong>Börja med en enda fråga i kväll.</strong> Systemet är öppet och finns på <a href="https://github.com/avrclaesson/slaktforsk-system">GitHub</a>.</div></footer>
+<footer><div class="in"><strong>Börja med en enda fråga i kväll.</strong> Systemet är gratis att använda och ändra (MIT-licens) och finns på <a href="https://github.com/avrclaesson/slaktforsk-system">GitHub</a>.</div></footer>
 <script>
 {
 const M=[['Börja om efter en paus','Var var vi? Sammanfatta enkelt och föreslå nästa fråga.'],

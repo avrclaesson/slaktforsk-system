@@ -13,6 +13,7 @@ import html
 import json
 import re
 import shutil
+import sys
 import unicodedata
 
 from slakt import (ARTIKELMARKOR, GREN_MAPP, GRENAR, LISTOR, ROT, SYSTEM, Slakt, artal, gedcom_datum, gren_namn, las_projekt,
@@ -22,8 +23,17 @@ import kpi
 UT = ROT / "_site"
 E = html.escape
 PROJEKT = las_projekt()
-SAJT_TITEL = E(PROJEKT["titel"])
-BESKRIVNING = E(PROJEKT["beskrivning"].strip())
+
+
+def rubriker(publik: bool, nagon_dold: bool) -> tuple[str, str]:
+    """Sajtens titel och beskrivning. Den publika versionen tar aldrig fritexten i projekt.yaml när någon är dold,
+    eftersom den brukar namnge probanden: ange publik_titel och publik_beskrivning i stället."""
+    if publik and nagon_dold:
+        return E(PROJEKT.get("publik_titel") or "Släktforskning"), E((PROJEKT.get("publik_beskrivning") or "").strip())
+    return E(PROJEKT["titel"]), E(PROJEKT["beskrivning"].strip())
+
+
+SAJT_TITEL, BESKRIVNING = rubriker(False, False)  # sätts om av Bygg
 GREN_NAMN = {g: gren_namn(PROJEKT, g) for g in ("stam",) + GRENAR + ("övrigt",)}
 KTYP = {"personlig": "Egen kännedom", "primär": "Primärkälla", "register": "Register/index",
         "sekundär": "Sekundärkälla", "ledtråd": "Ledtråd"}
@@ -179,6 +189,8 @@ class Bygg:
         self.publik = publik
         self.P = self.s.personer
         self.dold = {pid for pid, p in self.P.items() if publik and self.s.ar_levande(p)}
+        global SAJT_TITEL, BESKRIVNING
+        SAJT_TITEL, BESKRIVNING = rubriker(publik, bool(self.dold))
         self.bilder = {}
         self.kpi = kpi.las()
         # bilder i registret (data/bilder.yaml); bilder med en dold person tas inte med
@@ -1094,6 +1106,26 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
 </script>"""
         return sida("Omräknare", inner, "omraknare.html", 0, self.publik)
 
+    def lackor(self) -> list[str]:
+        """Dolda personer vars namn ändå står i den byggda sajten, t.ex. i en artikel eller anteckning."""
+        def former(p):
+            ord_ = p["namn"].split()
+            if len(ord_) < 2:
+                return set()
+            return {p["namn"], f"{ord_[0]} {ord_[-1]}"} | {f"{p['tilltal']} {ord_[-1]}" for _ in "x" if p.get("tilltal")} \
+                | {k for k in [p.get("kortnamn")] if k and " " in k}
+        synliga = set().union(*(former(p) for pid, p in self.P.items() if pid not in self.dold), set())
+        sok = [(pid, n) for pid in sorted(self.dold) for n in sorted(former(self.P[pid]) - synliga)]
+        ut = {}
+        for f in sorted(UT.rglob("*")):
+            if f.suffix not in (".html", ".json", ".ged") or "assets" in f.parts:
+                continue
+            text = html.unescape(f.read_text(encoding="utf-8"))
+            for pid, n in sok:
+                if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text):
+                    ut.setdefault(pid, set()).add(str(f.relative_to(UT)))
+        return [f"{pid} i {', '.join(sorted(filer)[:5])}{' m.fl.' if len(filer) > 5 else ''}" for pid, filer in ut.items()]
+
     def skriv(self):
         if UT.exists():
             shutil.rmtree(UT)
@@ -1136,6 +1168,11 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
         w("omraknare.html", self.omraknare())
         w("slaktforskning.ged", self.gedcom())
         w(".nojekyll", "")
+        lackor = self.lackor()
+        if lackor:
+            shutil.rmtree(UT)
+            print("\n".join("LEVANDE NAMNGES: " + l for l in lackor), file=sys.stderr)
+            raise SystemExit("Den publika versionen togs bort. Ta bort namnen ur texterna ovan, eller rätta `levande` i personfilen.")
         print(f"Byggde {UT.relative_to(ROT)}/ ({'publik' if self.publik else 'fullständig'} version): "
               f"{len(self.P) - len(self.dold)} personsidor, {len(self.dold)} dolda levande.")
 

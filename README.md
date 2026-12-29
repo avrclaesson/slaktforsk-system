@@ -74,6 +74,11 @@ flytta först det som saknas i `data/fragor.yaml` dit.
 Vakten slås på genom att kopiera `hooks` från `system/mall/.claude/settings.json` till repots `.claude/settings.json`, och
 `--strikt` i `.github/workflows/sajt.yml`. Läs sedan frågorna mot personfilerna och kör `granska.py --klar alla` en gång.
 
+## Licens och förväntningar
+
+MIT, se `LICENSE`. Biblioteken i `vendor/` har egna licenser, se `vendor/README.md`. Systemet är gjort för svenska källor, med extra
+stöd för Tornedalen, och är provat på Linux; Windows är inte provat. Det kommer utan support. Claude kan ha fel om släktskap: kontrollera källorna.
+
 ## Utveckla systemet
 
 Skripten hittar forskningsrepot själva: mappen ovanför `system/`, eller `SLAKTFORSK_PROJEKT` om den
