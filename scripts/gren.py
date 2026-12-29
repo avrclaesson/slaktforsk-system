@@ -6,6 +6,7 @@
     python3 system/scripts/gren.py morfar --alla    # även syskon och de äldsta leden
 """
 import argparse
+import signal
 
 from slakt import GRENAR, Slakt, artal, gren_namn
 
@@ -56,4 +57,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if hasattr(signal, "SIGPIPE"):  # tål "gren.py morfar | head"
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
     main()
