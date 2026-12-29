@@ -85,7 +85,7 @@ footer{background:var(--grass);color:#fff;padding:28px max(5vw,18px)}footer a{co
 <div class="txt">
 <h1>Släktforska tillsammans med Claude</h1>
 <p class="lead">Ni berättar vad ni vet om släkten. Claude letar i arkiven, skriver ner varje fynd med källa och bygger ett släktträd som ni kan klicka runt i.</p>
-<p>Guiden är för dig som aldrig har använt Claude eller GitHub, och för den äldre släkting du sitter bredvid. Ni behöver inte kunna programmera.</p>
+<p>Guiden är för dig som aldrig har använt Claude eller GitHub, och som vill göra det här ihop med till exempel din morfar eller farmor. Ingen av er behöver kunna programmera.</p>
 <a class="btn" href="#kom-igang">Kom igång</a>
 </div>
 <svg viewBox="0 0 640 560" role="img" aria-label="Ett rött hus där varje fönster är en släkting. Tända fönster är personer som är hittade, mörka fönster är personer som återstår. Framför huset sitter en äldre och en yngre person med en dator.">
@@ -160,7 +160,7 @@ footer{background:var(--grass);color:#fff;padding:28px max(5vw,18px)}footer a{co
 
 <section class="band" id="kom-igang"><div class="in">
 <h2>Kom igång</h2>
-<p class="lead">Den yngre gör steg 1–4 i förväg. Räkna med att det tar en stund första gången. Steg 5 gör ni tillsammans.</p>
+<p class="lead">Gör steg 1–4 själv i förväg. Räkna med att det tar en stund första gången. Från steg 5 sitter ni tillsammans.</p>
 <div class="two">
 <div><h3>Det här behöver ni</h3><ul>
 <li><strong>En dator.</strong> Mac är enklast. Windows kräver fler förberedelser, se <a href="#windows">längre ner</a>.</li>
@@ -184,7 +184,7 @@ footer{background:var(--grass);color:#fff;padding:28px max(5vw,18px)}footer a{co
 <p>Claude frågar innan något ändras eller körs på datorn. Läs frågan och godkänn. Förstår du den inte, skriv ”förklara enklare”. När allt är klart startar du en <strong>ny session i samma mapp</strong>. Först då hittar Claude sina nya verktyg. Godkänn verktygen om du får frågan.</p></div></li>
 <li><div><h3>Berätta om släkten</h3><p>Nu sätter ni er tillsammans. Den vars släkt ni ska utforska kallas i systemet <em>proband</em>. Skriv det ni vet, i vilken ordning som helst:</p>
 <div class="kop"><p>Starta uppdraget för min morfar Sven Berg. Han är född 1942 i Skara och sitter här bredvid mig. Fråga oss om resten, en fråga i taget och med enkla ord.</p><button type="button">Kopiera</button></div>
-<p>Byt ut namnen mot era egna. Claude frågar vidare om föräldrar och far- och morföräldrar. ”Vet inte” är ett bra svar.</p></div></li>
+<p>Byt ut namnen mot era egna. Grenarna räknas från den ni börjar med. Börjar ni med din morfar betyder ”farfar” alltså <em>hans</em> farfar, inte din. Skriv gärna namnet också, så blir det aldrig fel. Claude frågar vidare om föräldrar och far- och morföräldrar. ”Vet inte” är ett bra svar.</p></div></li>
 <li><div><h3>Ta första frågan</h3><p>Skriv <code>/forska</code>. Claude väljer den viktigaste frågan, letar, prövar och skriver ner. Be sedan: ”Visa sajten.”</p></div></li>
 </ol>
 </div></section>
@@ -192,9 +192,9 @@ footer{background:var(--grass);color:#fff;padding:28px max(5vw,18px)}footer a{co
 <section class="band soft"><div class="in">
 <h2>Två personer, två viktiga jobb</h2>
 <div class="two">
-<div><h3>Den äldre minns</h3><p>Minnen är ledtrådar som inte finns i något arkiv. Fråga till exempel:</p><ul>
+<div><h3>Morfar eller farmor minns</h3><p>Minnen är ledtrådar som inte finns i något arkiv. Fråga till exempel:</p><ul>
 <li>Vad kallades dina mor- och farföräldrar, och vad hette de på riktigt?</li><li>Vilken gård, by eller gata bodde de på?</li><li>Vad arbetade de med?</li><li>Var ligger de begravda?</li><li>Åkte någon till Amerika?</li><li>Finns det en släktbibel, brev eller foton med namn på baksidan?</li></ul></div>
-<div><h3>Den yngre sköter datorn</h3><p>Skriv ner svaren som de sägs, även osäkra: ”Morfar tror att hon hette Elvira.” Då vet Claude att det är ett minne som ska kontrolleras.</p><p>Fota släktbibeln, breven och fotona och dra in bilderna i rutan där ni skriver. Berätta vilka som är med.</p><p>Ta en gren i taget och sluta medan det är roligt. Allt finns kvar till nästa gång.</p></div>
+<div><h3>Du sköter datorn</h3><p>Skriv ner svaren som de sägs, även osäkra: ”Morfar tror att hon hette Elvira.” Då vet Claude att det är ett minne som ska kontrolleras.</p><p>Fota släktbibeln, breven och fotona och dra in bilderna i rutan där ni skriver. Berätta vilka som är med.</p><p>Ta en gren i taget och sluta medan det är roligt. Allt finns kvar till nästa gång.</p></div>
 </div></div></section>
 
 <section class="band" id="fraga"><div class="in">
@@ -288,7 +288,7 @@ const M=[['Börja om efter en paus','Var var vi? Sammanfatta enkelt och föresl�
 ['Leta efter en person','Leta efter morfars mor Elin, född omkring 1912, kanske i Åre. Vi vet det från morfar, inte från någon källa.'],
 ['Föra in ett foto','Här är ett foto av baksidan på släktbibeln. Skriv av det, och säg vilka ord du är osäker på innan du för in något.'],
 ['Kontrollera ett fynd','Hur säkert är det att det är rätt person? Visa källan och säg vad som talar emot.'],
-['Fråga den äldre','Vilka fem frågor ska jag ställa till morfar för att komma vidare?'],
+['Få frågor att ställa','Vilka fem frågor ska jag ställa till morfar för att komma vidare?'],
 ['Få det enklare','Förklara det igen för någon som aldrig har släktforskat. Kort, och utan facktermer.'],
 ['Avsluta för dagen','Spara allt. Berätta vad vi hittade i dag, hur säkert det är och vad vi gör nästa gång.']];
 document.getElementById('lana').innerHTML=M.map(([r,t])=>`<div><div class="kop" style="height:100%"><strong>${r}</strong><p>${t}</p><button type="button">Kopiera</button></div></div>`).join('');
