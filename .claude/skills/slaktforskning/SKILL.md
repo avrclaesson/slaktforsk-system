@@ -61,9 +61,10 @@ kallor: [hembygd-foto]         # övriga källor som inte hör till en enskild u
 
 `bostad`, `yrke`, `ekonomi` och `utbildning` är personens **livshistoria**. Personsidan visar dem
 som en tidslinje sorterad på `datum`, så sätt alltid ett årtal (året för källan räcker).
-`inkomst`/`formogenhet` är tal i kronor (inga mellanslag eller "kr"). Bygget räknar automatiskt om dem till dagens
-penningvärde med SCB:s KPI (`system/data/kpi.yaml`, 1914–); `python3 system/scripts/kpi.py 5700 1930` gör samma sak i
-terminalen och `python3 system/scripts/kpi.py --hamta` uppdaterar serien från SCB. Sajten har en omräknarsida. `adress` = kvarter och/eller
+`inkomst`/`formogenhet` är tal (inga mellanslag eller "kr"). Belopp från före 1873 ska ha `valuta`, t.ex. `valuta: daler silvermynt`,
+som källan anger: flera sorters daler och riksdaler gällde samtidigt. Framgår sorten inte, utelämna `valuta` och skriv det i `anm`.
+Bygget räknar automatiskt om belopp från 1500 och framåt till dagens penningvärde (`system/data/kpi.yaml` och `kpi-historisk.yaml`);
+`python3 system/scripts/kpi.py 450 1782 --valuta "riksdaler specie"` gör samma sak i terminalen och `python3 system/scripts/kpi.py --hamta` uppdaterar serien från SCB. Sajten har en omräknarsida. `adress` = kvarter och/eller
 gata som källan skriver den; `forsamling` = hemförsamlingen; `ort` = stad/socken.
 
 Datum: `ÅÅÅÅ`, `ÅÅÅÅ-MM`, `ÅÅÅÅ-MM-DD`, med prefix `ca `, `före ` eller `efter ` (alltid i citattecken).

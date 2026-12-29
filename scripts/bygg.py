@@ -430,8 +430,8 @@ Färgen visar vilken gren bilden hör till, och namnen leder till personernas si
     # -------------------------------------------------------- data.json för trädet
     def livshistoria(self, p):
         """Bostad, yrke, ekonomi och utbildning som (rubrik, fakta, text) i tidsordning."""
-        def kr(x):
-            return f"{x:,.0f}".replace(",", " ") + " kr"
+        def kr(x, valuta=None):
+            return f"{x:,.0f}".replace(",", " ") + f" {valuta if valuta and valuta != 'kronor' else 'kr'}"
         hist = []
         for y in p.get("yrke") or []:
             v = y.get("titel", "") + (f", {y['arbetsgivare']}" if y.get("arbetsgivare") else "")
@@ -445,8 +445,9 @@ Färgen visar vilken gren bilden hör till, och namnen leder till personernas si
             for nyckel, namn in (("inkomst", "inkomst"), ("formogenhet", "förmögenhet")):
                 if e.get(nyckel) is None:
                     continue
-                txt = f"{namn} {kr(e[nyckel])}"
-                r = kpi.omrakna(e[nyckel], ar_e, index=self.kpi) if ar_e else None
+                val = e.get("valuta")
+                txt = f"{namn} {kr(e[nyckel], val)}" if val or not ar_e or ar_e >= 1873 else f"{namn} {e[nyckel]} (okänt mynt)"
+                r = kpi.omrakna(e[nyckel], ar_e, index=self.kpi, valuta=val) if ar_e and (val or ar_e >= 1873) else None
                 if r:
                     txt += f" (≈ {kr(r[0])} i {r[1]} års penningvärde)"
                 delar_.append(txt)
@@ -1089,40 +1090,60 @@ släktens minne är ledtrådar tills de stämts mot kyrkböcker.</p>
 
     # -------------------------------------------------------- skriv
     def omraknare(self):
-        """Inflationsomräknare (SCB:s KPI, juli 1914=100) som körs i webbläsaren."""
+        """Omräknare från 1500 till idag som körs i webbläsaren. Räknar som kpi.omrakna."""
         if not self.kpi:
             return sida("Omräknare", "<h1>Omräknare</h1><p>data/kpi.yaml saknas – kör "
                         "<code>python3 system/scripts/kpi.py --hamta</code>.</p>", "omraknare.html", 0, self.publik)
         forsta, sista = min(self.kpi), max(self.kpi)
         data = json.dumps({str(k): v for k, v in sorted(self.kpi.items())})
-        inner = f"""<h1>Inflationsomräknare</h1>
-<p class="ingress">Räkna om ett belopp från ett år till ett annat med SCB:s konsumentprisindex
-(KPI, juli 1914&nbsp;=&nbsp;100). Serien täcker {forsta}–{sista}. Inkomster och förmögenheter i
-personprofilerna räknas om automatiskt till {sista} års penningvärde.</p>
+        mynt = json.dumps(kpi.mynt(), ensure_ascii=False)
+        huvud = json.dumps([[a, kpi.huvudmynt(a)] for a in (1873, 1855, 1789, 1777, 1624, 0)], ensure_ascii=False)
+        inner = f"""<h1>Vad är pengarna värda idag?</h1>
+<p class="ingress">Räkna om ett belopp från {forsta} och framåt, även i mark, daler och riksdaler.
+Inkomster och förmögenheter på personsidorna räknas om automatiskt.</p>
 <form id="omr" class="omraknare" onsubmit="return false">
-  <p><label for="belopp">Belopp (kr)</label><br><input id="belopp" type="number" min="0" step="any" value="5700" inputmode="decimal"></p>
+  <p><label for="belopp">Belopp</label><br><input id="belopp" type="number" min="0" step="any" value="5700" inputmode="decimal"></p>
+  <p><label for="valuta">Mynt</label><br><select id="valuta"></select></p>
   <p><label for="fran">Från år</label><br><input id="fran" type="number" min="{forsta}" max="{sista}" value="1930"></p>
   <p><label for="till">Till år</label><br><input id="till" type="number" min="{forsta}" max="{sista}" value="{sista}"></p>
 </form>
 <p id="svar" class="ingress" aria-live="polite"></p>
-<p class="dov">Källa: {E(kpi.KALLA)}. KPI mäter prisutvecklingen på konsumtionsvaror; den säger
-inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000–3&nbsp;000 kr/år kring 1930.</p>
+<p>Listan visar de mynt som användes det året. Flera sorters daler och riksdaler gällde samtidigt och var olika mycket värda,
+så titta efter i källan vilken det är. Riksdaler specie saknas 1789–1834, då kursen svängde.</p>
+<p>Svaret säger vad samma varor kostar idag, inte vad en lön motsvarar. Folk hade mycket mindre pengar förr, så en summa
+kunde vara större för dem än den ser ut. Ju äldre belopp, desto grövre svar, särskilt under kriserna
+1561–1576, 1590–1593 och 1715–1719.</p>
+<p class="dov">Källor: {E(kpi.KALLA_HISTORISK)}, före 1914. {E(kpi.KALLA)}, från 1914.</p>
 <script>
 (function () {{
   const KPI = {data};
-  const f = n => Math.round(n).toLocaleString("sv-SE");
+  const MYNT = {mynt};
+  const HUVUD = {huvud};
   const el = id => document.getElementById(id);
+  const f = n => n.toLocaleString("sv-SE", n < 100 ? {{maximumSignificantDigits: 3}} : {{maximumFractionDigits: 0}});
+  const huvudmynt = ar => HUVUD.find(h => ar >= h[0])[1];
+  const varde = (m, ar) => (MYNT[m].find(p => ar >= p[0] && ar <= p[1]) || [])[2];
+  let valt = null;
+  function lista() {{
+    const ar = +el("fran").value;
+    if (!(ar in KPI)) return;
+    const finns = Object.keys(MYNT).filter(m => varde(m, ar)), nu = finns.includes(valt) ? valt : huvudmynt(ar);
+    el("valuta").replaceChildren(...finns.map(m => new Option(m, m, false, m === nu)));
+  }}
   function rakna() {{
-    const b = parseFloat(el("belopp").value), a = el("fran").value, t = el("till").value;
+    const b = parseFloat(el("belopp").value), a = +el("fran").value, t = +el("till").value, m = el("valuta").value;
     if (isNaN(b) || !(a in KPI) || !(t in KPI)) {{
       el("svar").textContent = "Ange ett belopp och två år mellan {forsta} och {sista}.";
       return;
     }}
-    const v = b * KPI[t] / KPI[a];
-    el("svar").innerHTML = "<strong>" + f(b) + " kr</strong> år " + a + " motsvarar <strong>" + f(v) +
-      " kr</strong> i " + t + " års penningvärde (faktor " + (KPI[t] / KPI[a]).toLocaleString("sv-SE", {{maximumFractionDigits: 2}}) + ").";
+    const till = huvudmynt(t), v = b * varde(m, a) * KPI[t] / KPI[a] / varde(till, t);
+    el("svar").innerHTML = "<strong>" + f(b) + " " + m + "</strong> år " + a + " motsvarar <strong>" + f(v) + " " + till +
+      "</strong> i " + t + " års penningvärde.";
   }}
-  ["belopp", "fran", "till"].forEach(id => el(id).addEventListener("input", rakna));
+  el("fran").addEventListener("input", lista);
+  el("valuta").addEventListener("input", () => {{ valt = el("valuta").value; }});
+  ["belopp", "valuta", "fran", "till"].forEach(id => el(id).addEventListener("input", rakna));
+  lista();
   rakna();
 }})();
 </script>"""

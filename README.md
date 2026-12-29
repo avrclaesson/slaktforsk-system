@@ -45,7 +45,7 @@ På Windows kräver länkarna till skills och agenter att symboliska länkar är
 | `scripts/commitvakt.py` | Hook i Claude Code: stoppar `git commit` så länge det finns fel eller inaktuell text |
 | `scripts/gren.py` | Skriver ut en grens anor och öppna frågor ur `data/` |
 | `scripts/bygg.py` | Bygger sajten till `_site/` (fullständig eller `--publik` utan levande personer) |
-| `scripts/kpi.py`, `data/kpi.yaml` | Omräkning av gamla belopp med SCB:s KPI |
+| `scripts/kpi.py`, `data/kpi.yaml`, `data/kpi-historisk.yaml` | Omräkning av belopp från 1500 och framåt, även daler och riksdaler |
 | `webb/karta.js`, `webb/karta-geo.json` | Kartan: släktens platser, filter per gren och år. Platserna står i `data/platser.yaml` |
 | `scripts/playwright-mcp.sh` | Startar webbläsaragenten (synlig lokalt, headless i molnet) |
 | `scripts/tailscale.sh` | Serverar sajten privat i ett tailnet |

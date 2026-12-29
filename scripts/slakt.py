@@ -10,6 +10,8 @@ import unicodedata
 
 import yaml
 
+import kpi
+
 SYSTEM = pathlib.Path(__file__).resolve().parent.parent  # slaktforsk-system (submodulen system/)
 
 
@@ -44,7 +46,7 @@ _GEMENSAMT = {"datum", "kalla", "konfidens", "anm"}
 FAKTAFALT = {"foraldrar": {"far", "mor"}, "fodd": {"ort", "forsamling"}, "dod": {"ort", "forsamling"}, "begravd": {"ort", "forsamling"},
              "vigsel": {"med", "ort", "forsamling"}, "sambo": {"med", "ort", "forsamling"},
              "bostad": {"adress", "forsamling", "ort"}, "yrke": {"titel", "arbetsgivare", "ort", "forsamling"},
-             "ekonomi": {"inkomst", "formogenhet", "ort", "forsamling"}, "utbildning": {"titel", "ort", "forsamling"}}
+             "ekonomi": {"inkomst", "formogenhet", "valuta", "ort", "forsamling"}, "utbildning": {"titel", "ort", "forsamling"}}
 PRECISION = ("exakt", "by", "ort", "socken", "osäker")  # hur noga en plats i platser.yaml är utpekad
 LEVANDE_GRANS_AR = 100  # okänd status + född inom så många år => behandla som levande
 GREN_BAS = {"stam": "Proband och föräldrar", "farfar": "Farfars gren", "farmor": "Farmors gren",
@@ -542,6 +544,14 @@ def validera(s: Slakt) -> tuple[list[str], list[str]]:
                 for k in ("inkomst", "formogenhet"):
                     if e.get(k) is not None and not isinstance(e[k], (int, float)):
                         fel.append(f"{pid}.ekonomi[{i}].{k}: ska vara ett tal (kronor), t.ex. 5700")
+                ar_, val = artal(e.get("datum")), e.get("valuta")
+                belopp = e.get("inkomst") is not None or e.get("formogenhet") is not None
+                if val and val not in kpi.mynt():
+                    fel.append(f"{pid}.ekonomi[{i}].valuta: okänd valuta '{val}' (använd {', '.join(kpi.mynt())})")
+                elif val and ar_ and kpi.varde(val, ar_) is None:
+                    varn.append(f"{pid}.ekonomi[{i}]: {val} har ingen kurs år {ar_}, beloppet räknas inte om")
+                elif belopp and not val and ar_ and ar_ < 1873:
+                    varn.append(f"{pid}.ekonomi[{i}]: beloppet är från före kronan (1873), ange valuta, t.ex. valuta: riksdaler riksgälds")
                 if e.get("inkomst") is None and e.get("formogenhet") is None and not e.get("anm"):
                     varn.append(f"{pid}.ekonomi[{i}]: varken inkomst, förmögenhet eller anm")
         if f.get("far") or f.get("mor"):

@@ -81,6 +81,25 @@ class Kontroll(unittest.TestCase):
         for text in ("'föräldrar', visas inte – menas 'foraldrar'?", "menas 'yrke'?", "proband.fodd: okänt fält 'årt'"):
             self.assertIn(text, r.stdout)
 
+    def test_gamla_mynt(self):
+        """Belopp från före kronan räknas om bara när det står vilket mynt det är."""
+        fil = self.rot / "data" / "personer" / "proband.yaml"
+        bas = fil.read_text(encoding="utf-8")
+        skriv = lambda valuta: fil.write_text(bas + "ekonomi:\n- {datum: '1782', formogenhet: 450" + valuta + "}\n", encoding="utf-8")
+        skriv("")
+        self.assertIn("ange valuta", self.kor("kontrollera.py").stdout)
+        self.assertEqual(self.kor("bygg.py").returncode, 0)
+        sida = self.rot / "_site" / "personer" / "proband.html"
+        self.assertIn("450 (okänt mynt)", sida.read_text(encoding="utf-8"))
+        skriv(", valuta: riksdaler specie")
+        self.assertNotIn("valuta", self.kor("kontrollera.py").stdout)
+        self.assertEqual(self.kor("bygg.py").returncode, 0)
+        self.assertRegex(sida.read_text(encoding="utf-8"), r"450 riksdaler specie \(≈ \d+ \d+ kr i 20\d\d års")
+        skriv(", valuta: rdr")
+        r = self.kor("kontrollera.py")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("okänd valuta 'rdr'", r.stdout + r.stderr)
+
     def test_serva_bara_lokalt(self):
         miljo = {k: v for k, v in os.environ.items() if k != "SLAKTFORSK_PROJEKT"}
         p = subprocess.Popen([sys.executable, "system/scripts/bygg.py", "--serva"], cwd=self.rot, env=miljo, stdout=subprocess.PIPE, text=True)
