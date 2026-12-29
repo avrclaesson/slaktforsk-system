@@ -179,6 +179,7 @@ Se `referens/metod.md` → "Vad varje källa ger".
 - Sätt `levande: false` bara när döden är belagd (eller personen är begravd).
 - Den publika sajten (`bygg.py --publik`) döljer levande personer samt frågor och logg. Står en levande
   persons namn kvar i en artikel, anteckning eller grennamn avbryts bygget och säger var. Skriv om texten; kringgå inte.
+  Lösa förnamn ger bara en varning (`FÖRNAMN PÅ LEVANDE`): läs dem och skriv om, t.ex. "probandens mormor", före publicering.
 
 ## Svara användaren
 Säg vad som hittades och med vilken säkerhet, vad som inte gick att hitta, och vilket nästa steg

@@ -1115,14 +1115,22 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
             return {p["namn"], f"{ord_[0]} {ord_[-1]}"} | {f"{p['tilltal']} {ord_[-1]}" for _ in "x" if p.get("tilltal")} \
                 | {k for k in [p.get("kortnamn")] if k and " " in k}
         synliga = set().union(*(former(p) for pid, p in self.P.items() if pid not in self.dold), set())
-        sok = [(pid, n) for pid in sorted(self.dold) for n in sorted(former(self.P[pid]) - synliga)]
+        return self._namn_i_sajten([(pid, n) for pid in sorted(self.dold) for n in sorted(former(self.P[pid]) - synliga)])
+
+    def fornamn(self) -> list[str]:
+        """Dolda personers förnamn som ingen synlig person har. Bara en varning: "Svea hovrätt" ger också träff."""
+        forsta = lambda p: p.get("tilltal") or p["namn"].split()[0]
+        synliga = {o for pid, p in self.P.items() if pid not in self.dold for o in p["namn"].split() + [forsta(p)]}
+        return self._namn_i_sajten([(pid, forsta(self.P[pid])) for pid in sorted(self.dold) if forsta(self.P[pid]) not in synliga], "s?")
+
+    def _namn_i_sajten(self, sok, andelse="") -> list[str]:
         ut = {}
         for f in sorted(UT.rglob("*")):
             if f.suffix not in (".html", ".json", ".ged") or "assets" in f.parts:
                 continue
             text = html.unescape(f.read_text(encoding="utf-8"))
             for pid, n in sok:
-                if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text):
+                if re.search(rf"(?<!\w){re.escape(n)}{andelse}(?!\w)", text):
                     ut.setdefault(pid, set()).add(str(f.relative_to(UT)))
         return [f"{pid} i {', '.join(sorted(filer)[:5])}{' m.fl.' if len(filer) > 5 else ''}" for pid, filer in ut.items()]
 
@@ -1173,6 +1181,8 @@ inget om hur lönerna utvecklats. En industriarbetare tjänade runt 2&nbsp;000�
             shutil.rmtree(UT)
             print("\n".join("LEVANDE NAMNGES: " + l for l in lackor), file=sys.stderr)
             raise SystemExit("Den publika versionen togs bort. Ta bort namnen ur texterna ovan, eller rätta `levande` i personfilen.")
+        for l in self.fornamn():
+            print("FÖRNAMN PÅ LEVANDE, läs igenom före publicering: " + l)
         print(f"Byggde {UT.relative_to(ROT)}/ ({'publik' if self.publik else 'fullständig'} version): "
               f"{len(self.P) - len(self.dold)} personsidor, {len(self.dold)} dolda levande.")
 
